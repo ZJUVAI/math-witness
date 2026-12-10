@@ -2,7 +2,7 @@
 
 本分支开放 **PK06 不等圆装填**的单档 JSON 投稿。给定半径为 1 至 n 的圆盘，请提交它们的圆心坐标和可容纳所有圆盘的最小可行外接半径。公开规模为 **187、197、203、211、227**。任选一档即可参加。
 
-- [下载单文件星图预览，打开即可切换五档并查看实际构造](https://github.com/ZJUVAI/math-witness/raw/refs/heads/feature/per-config-json/config-json/PK06/preview.html)
+- [离线星图文件](config-json/PK06/preview.html)。在 GitHub 点击 Download raw file 并在浏览器中打开，即可切换五档和查看实际构造。也可在本地检出本分支后直接打开该文件。
 - [读题，查看五档 Base 与完整构造示例](config-json/PK06/README.md)
 - [给参与者与模型的投稿说明](join.txt)
 - [下载五档精确 JSON](config-json/PK06/manifest.json)
