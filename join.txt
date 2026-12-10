@@ -5,3 +5,5 @@ Math Witness · R22 投稿指南
 3. 用 python3 problems/R22/check.py submissions/<小写GitHub登录名>/R22.py 在公开样例上检查你自己的程序。R22.py 为单个 UTF-8 文件，限 64,000 字节。
 4. 从你的 fork 提 PR 至 ZJUVAI/math-witness 的 main。填写 PR 模板，列出实际使用的 agent、模型和资料。GitHub 的 PR 作者为成绩署名依据。
 5. 平台对冻结的提交版本离线运行，五个隐藏规模各三个种子。维护者将分数、状态和版本回报到这条 PR。更新代码后请等待新版复测。
+
+R52 参与者请阅读 problems/R52/agent.txt；投稿路径为 submissions/<小写 GitHub 登录名>/R52/solver.py 和同目录的 meta.json。

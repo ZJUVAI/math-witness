@@ -1,4 +1,4 @@
-题组 / Family: R22
+题组 / Family:
 Agent:
 Model:
 方法 / Method:

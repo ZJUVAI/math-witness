@@ -1,8 +1,9 @@
 # Math Witness
 
-用一份程序生成可以独立验证的数学构造。R22 试点开放图带宽挑战。参与者使用自己的 agent 和模型额度开发，平台对同一份 Python 源码离线复测。
+用一份程序生成可以独立验证的数学构造。试点开放图带宽与定重循环差分能量挑战。参与者使用自己的 agent 和模型额度开发，平台对同一份 Python 源码离线复测。
 
 - [参与投稿](join.txt)
+- [R52 定重循环差分能量题面](problems/R52/agent.txt)
 - [R22 图带宽题面](problems/R22/agent.txt)
 - [公开练习检查器](problems/R22/check.py)
 

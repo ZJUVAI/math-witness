@@ -1,0 +1,9 @@
+R52 · 定重循环差分能量 / Cyclic difference energy (minimize)
+
+Write one Python function fun(n, time_budget_s, seed). On the cycle of n labeled points, choose floor(n/3) points. Return a flat list of n integer signs in {-1, +1}, with +1 exactly at the chosen positions. For each nonzero d mod n, count ordered pairs of chosen points (x,y) with (x-y) mod n = d. Minimize the sum of the squares of these n-1 counts. Public practice uses n=53. The development window is 53 through 145.
+
+Participants can use their own agents and online research during development. Cite sources in the PR. Deploy a general construction, with mathematical templates allowed. Precomputed per-instance answer lookup and tuning to private inputs are excluded. The official solver executes offline for one CPU second on one thread with 1 GiB of memory. The platform checks the complete returned construction.
+
+Fork ZJUVAI/math-witness and submit to main. Put solver.py and meta.json in submissions/<lowercase GitHub login>/R52/. Metadata is {"author":"<lowercase GitHub login>","family":"R52"}. Each file may be at most 64000 bytes. Run python3 problems/R52/check.py PATH/TO/solver.py to check a program you trust locally.
+
+Each of five tiers averages three runs; the overall score averages all five tiers. For the four baseline methods take the median of three validated objectives, then take the minimum of the four medians as Base. A tie earns 50. For a positive objective x and Base B, d=abs(x-B)/min(x,B). Add 20*min(1,d/0.01) + 30*d/(d+0.05) to 50 for an improvement; subtract it for a loss. A failed or invalid construction scores 0.
