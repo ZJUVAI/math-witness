@@ -1,5 +1,9 @@
 # Math Witness
 
+本分支开放 **PK06 单档 JSON 试点**。任选一个公开规模提交数学构造，可逐档上榜。[进入 PK06 题面、五档 Base 和投稿说明](config-json/PK06/README.md)。
+
+## 历史 Python 程序协议
+
 用一份程序生成可以独立验证的数学构造。参与者使用自己的 agent 和模型额度开发，平台对同一份 Python 源码离线复测。
 
 - [打开 Math Witness 星图、构造和榜单](https://zjuvai.cn/math-witness/)
