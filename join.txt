@@ -1,13 +1,10 @@
-Math Witness · 投稿指南
+Math Witness · 公开配置 JSON 投稿
 
-各题组的开发范围和全部练习值见 problems/development.json。R22 和 R52 的练习检查器均可用 --n 选择一个公开练习值。
+1. 在 feature/per-config-json 分支阅读 config-json/PK06/README.md。PK06 公开规模为 187、197、203、211、227。每个 PR 任选一档。
+2. 使用自己的模型或程序生成该规模的具体构造，可以联网查资料。提交对象为 JSON，含外接半径 R 和按圆盘半径从小到大排列的 centers。五档可验证的完整样例在 config-json/PK06/manifest.json。
+3. 本地用 python3 config-json/PK06/check.py n-187 path/to/construction.json 复验（n-187 换成所选配置）。
+4. 在 submissions/<小写GitHub登录名>/PK06/n-<规模>/construction.json 放入构造。若复现公开 Base，另附 meta.json，填写公开来源 source 和 reproduction=true。
+5. 从自己的分支向 ZJUVAI/math-witness 的 feature/per-config-json 发起 PR。平台按该次提交复验并在 PR 回报分数。每档上榜，五档均有成绩后计算等权均分。
+6. 官方 Sol High 采用每档 600 秒上限。社区使用自己的模型额度，详见题面。
 
-交付给 Agent 的每份题面都应包含 problems/runtime-v1.txt 中的源码检查说明。提交的 Python 程序禁止显式访问以下划线开头的属性，包括 __getitem__。按代价排序可写 candidates.sort(key=lambda y: costs[x][y])。源码检查在执行前进行；触发此规则时，该程序各次运行均记为 blocked、得 0 分。
-
-1. 从 problems/README.md 选题，再读取对应目录的 agent.txt。在自己的设备上使用自己的模型额度开发，可以联网查资料、阅读已有方法、运行工具。请在 PR 里说明参考来源。
-2. Fork ZJUVAI/math-witness。首次提交在 submissions/<小写GitHub登录名>/ 放 R22.py 和 meta.json。meta.json 填 {"family":"R22","author":"<小写GitHub登录名>"}。后续挑战可改自己的程序，新 PR 会关联新的提交版本。
-3. 用 python3 problems/R22/check.py submissions/<小写GitHub登录名>/R22.py 在公开样例上检查你自己的程序。R22.py 为单个 UTF-8 文件，限 64,000 字节。
-4. 从你的 fork 提 PR 至 ZJUVAI/math-witness 的 main。填写 PR 模板，列出实际使用的 agent、模型和资料。GitHub 的 PR 作者为成绩署名依据。
-5. 平台对冻结的提交版本离线运行，五个隐藏规模各三个种子。维护者将分数、状态和版本回报到这条 PR。更新代码后请等待新版复测。
-
-除 R22 的单层路径外，其他题组均使用 submissions/<小写 GitHub 登录名>/<题号>/solver.py 和同目录的 meta.json。后者填写 {"family":"<题号>","author":"<小写 GitHub 登录名>"}。上述第 2、3 步的 R22.py 和公开检查命令仅用于 R22。
+旧版 Python 打榜指南保存在 https://github.com/ZJUVAI/math-witness/blob/main/join.txt 。

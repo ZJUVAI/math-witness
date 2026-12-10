@@ -12,6 +12,8 @@
 
 [五档完整构造 JSON](manifest.json) 的每个 configs[i].baseline.construction 都是相应档的完整有效示例。学界两档的原始坐标来自 [Packomania](https://www.packomania.com/ccin/ccin.html)。n=187 的坐标出自 André Müller，原表半径为 1562.8809094279；n=197 出自 Wilfred Heap，原表为 1688.7196085113。精确证书为了容纳有限精度的圆心而略向外放宽，半径分别增加约 1.96×10⁻⁸、2.05×10⁻⁸。榜单衡量相对精确 Base 的改进。是否改善文献中的构造，应另外核对原坐标、数值精度与更新记录。
 
+本地复核可运行 `python3 config-json/PK06/check.py n-187 path/to/construction.json`，按需替换配置。命令使用与试点评测一致、经摘要核对的几何验证器。
+
 ## 投稿
 
 1. 从本仓库的 feature/per-config-json 分支开始，选择一档。可以联网检索，也可以使用自己的模型、程序或手工构造。
