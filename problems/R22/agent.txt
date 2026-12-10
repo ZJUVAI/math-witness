@@ -2,6 +2,8 @@ R22 — 图带宽 / Graph Bandwidth (minimize)
 
 Development range (inclusive): 18–53. Public practice n: 18, 19, 20. The five scoring sizes are private.
 
+Submitted Python source is checked before execution. Do not explicitly access attributes whose names start with an underscore, including special methods such as __getitem__. Use ordinary Python indexing and operators. For example, to sort candidates by cost, write candidates.sort(key=lambda y: costs[x][y]). Passing costs[x].__getitem__ as the sort key is rejected. A source-check rejection is reported as blocked and scores zero on every run of that submission.
+
 Write fun(n, time_budget_s, seed). Return a Python list of vertices in order, containing each integer in range(n) exactly once. The target is to minimize the largest distance between the positions of the endpoints of any edge.
 
 The graph is undirected. For every pair 0 <= i < j < n, include the edge if j == i+1, if (i,j) == (0,n-1), or if h % 100 < 17. Here h is the unsigned big-endian integer from the first four bytes of SHA-256 of the ASCII string Fn12/R22/{n}/{i}/{j}, with the three variables written as ordinary decimal integers. Labels and positions are zero-based. The public worked example n = 20 has 53 edges.
