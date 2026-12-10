@@ -149,7 +149,7 @@ function officialConstruction(id, practice, direction, view) {
       dot(...point(node,index),color,.008+.012*magnitude(value)/maxMagnitude);
     });
     aspect=2.2;
-    note='构造数据结构图。蓝点表示容器，连线表示包含关系。数值的绝对值越大，点越大，负数用珊瑚色。图中最多绘制 48 项，题卡可展开原始公开构造。';
+    note='构造数据结构图。蓝点表示容器，连线表示包含关系。数值的绝对值越大，点越大，负数用珊瑚色。图中最多绘制 48 项，目标值取自完整构造。';
   }
   function boardPoint(label, side) {
     return [pos(label%side,side),pos(Math.floor(label/side),side)];
@@ -321,12 +321,13 @@ function officialConstruction(id, practice, direction, view) {
         if (!vectors.length || vectors.some(row=>!row.length || !row.every(Number.isFinite))) return null;
         vectors.forEach((u,i)=>vectors.forEach((v,j)=>{
           const inner=u.reduce((sum,value,k)=>sum+value*v[k],0);
+          if (inner === 0) return;
           dot(pos(j,vectors.length),pos(i,vectors.length),i===j?'off':inner<0&&id==='SP02'?'hot':'a',
             .3*Math.abs(inner)/vectors.length);
         }));
         showWitness=true;
-        note=id==='SP02' ? '最多展示前 24 个单位方向的内积矩阵。圆点大小表示内积绝对值，珊瑚色表示负内积。'
-          : '最多展示前 24 条直线的夹角关系。圆点大小表示单位代表向量的内积绝对值。';
+        note=id==='SP02' ? '最多展示前 24 个单位方向的内积矩阵，目标值取自完整构造。圆点大小表示内积绝对值，珊瑚色表示负内积。'
+          : '最多展示前 24 条直线的夹角关系，目标值取自完整构造。圆点大小表示单位代表向量的内积绝对值。';
         break;
       }
       case 'R03': case 'DS13': case 'R52': {

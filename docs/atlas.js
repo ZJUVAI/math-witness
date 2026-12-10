@@ -980,7 +980,7 @@ function displayStage(now = performance.now()) {
     $('m-practice-note').textContent = note;
     const data = $('m-witness-data');
     data.hidden = frame.witness === undefined;
-    data.querySelector('pre').textContent = data.hidden ? '' : JSON.stringify(frame.witness, null, 2);
+    if (data.hidden || data.open) fillWitnessData(data);
     $('m-canvas').setAttribute('aria-label',note);
     $('m-frame-name').textContent = STAGE_NAME(frame.stage);
     $('m-practice-origin').textContent = official ? '官方 Sol · 已校验终态'
@@ -993,6 +993,12 @@ function displayStage(now = performance.now()) {
     }
   }
   if ((playingStage() || revealStarted !== null) && !reduced) mRaf = requestAnimationFrame(displayStage);
+}
+
+function fillWitnessData(details) {
+  const witness = mPlay?.seq[shownStage]?.witness;
+  details.querySelector('pre').textContent =
+    details.open && witness !== undefined ? JSON.stringify(witness, null, 2) : '';
 }
 
 function updatePlaybackButtons() {
@@ -1117,6 +1123,7 @@ function renderModal(it, saved) {
   modalOpen = true;
   $('m-in').querySelector('.m-body').scrollTop = 0;
   if (picker) $('m-program').value = modalProgram;
+  $('m-witness-data')?.addEventListener('toggle', event=>fillWitnessData(event.currentTarget));
   mPlay = fam ? player(order(fam)) : null;
   const cv = $('m-canvas');
   const resize = () => { if (modal.open && cv.isConnected) { stageSize = fitCanvas(cv); displayStage(); } };
