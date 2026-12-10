@@ -10,7 +10,7 @@
 | n-211 | 内部 G/L/M 九次最佳 | 2093 |
 | n-227 | 内部 G/L/M 九次最佳 | 2334 |
 
-[五档完整构造 JSON](manifest.json) 的每个 configs[i].baseline.construction 都是相应档的完整有效示例。学界两档的原始坐标来自 [Packomania](https://www.packomania.com/ccin/ccin.html)。为保证全部约束在有理数上严格成立，转换后的外接半径略大于原表的近似值。
+[五档完整构造 JSON](manifest.json) 的每个 configs[i].baseline.construction 都是相应档的完整有效示例。学界两档的原始坐标来自 [Packomania](https://www.packomania.com/ccin/ccin.html)。n=187 的坐标出自 André Müller，原表半径为 1562.8809094279；n=197 出自 Wilfred Heap，原表为 1688.7196085113。精确证书为了容纳有限精度的圆心而略向外放宽，半径分别增加约 1.96×10⁻⁸、2.05×10⁻⁸。榜单衡量相对精确 Base 的改进。是否改善文献中的构造，应另外核对原坐标、数值精度与更新记录。
 
 ## 投稿
 
