@@ -1,5 +1,7 @@
 Math Witness · R22 投稿指南
 
+各题组的开发范围和全部练习值见 problems/development.json。R22 和 R52 的练习检查器均可用 --n 选择一个公开练习值。
+
 1. 从 problems/R22/agent.txt 读取题意。在自己的设备上使用自己的模型额度开发，可以联网查资料、阅读已有方法、运行工具。请在 PR 里说明参考来源。
 2. Fork ZJUVAI/math-witness。首次提交在 submissions/<小写GitHub登录名>/ 放 R22.py 和 meta.json。meta.json 填 {"family":"R22","author":"<小写GitHub登录名>"}。后续挑战可改自己的程序，新 PR 会关联新的提交版本。
 3. 用 python3 problems/R22/check.py submissions/<小写GitHub登录名>/R22.py 在公开样例上检查你自己的程序。R22.py 为单个 UTF-8 文件，限 64,000 字节。

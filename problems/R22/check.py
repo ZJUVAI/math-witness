@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+from pathlib import Path
 import runpy
 
 
@@ -26,6 +27,8 @@ def check(n, order):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("solver")
+    practice = json.loads((Path(__file__).resolve().parents[1] / "development.json").read_text())["R22"]["practice"]
+    parser.add_argument("--n", type=int, choices=practice, default=20)
     args = parser.parse_args()
-    result = runpy.run_path(args.solver)["fun"](20, 1, 1729)
-    print(json.dumps(check(20, result)))
+    result = runpy.run_path(args.solver)["fun"](args.n, 1, 1729)
+    print(json.dumps(check(args.n, result)))

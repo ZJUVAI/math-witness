@@ -1,6 +1,7 @@
 """Run a trusted participant program on the public R52 example."""
 import argparse
 import json
+from pathlib import Path
 import runpy
 
 
@@ -15,5 +16,8 @@ def energy(n, signs):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("solver")
-    signs = runpy.run_path(parser.parse_args().solver)["fun"](53, 1, 1729)
-    print(json.dumps({"public_n":53,"energy":energy(53, signs)}))
+    practice = json.loads((Path(__file__).resolve().parents[1] / "development.json").read_text())["R52"]["practice"]
+    parser.add_argument("--n", type=int, choices=practice, default=53)
+    args = parser.parse_args()
+    signs = runpy.run_path(args.solver)["fun"](args.n, 1, 1729)
+    print(json.dumps({"public_n": args.n, "energy": energy(args.n, signs)}))

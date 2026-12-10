@@ -1,6 +1,8 @@
 R52 · 定重循环差分能量 / Cyclic difference energy (minimize)
 
-Write one Python function fun(n, time_budget_s, seed). On the cycle of n labeled points, choose floor(n/3) points. Return a flat list of n integer signs in {-1, +1}, with +1 exactly at the chosen positions. For each nonzero d mod n, count ordered pairs of chosen points (x,y) with (x-y) mod n = d. Minimize the sum of the squares of these n-1 counts. Public practice uses n=53. The development window is 53 through 145.
+Development range (inclusive): 53–145. Public practice n: 53, 54, 55. The five scoring sizes are private.
+
+Write one Python function fun(n, time_budget_s, seed). On the cycle of n labeled points, choose floor(n/3) points. Return a flat list of n integer signs in {-1, +1}, with +1 exactly at the chosen positions. For each nonzero d mod n, count ordered pairs of chosen points (x,y) with (x-y) mod n = d. Minimize the sum of the squares of these n-1 counts.
 
 Participants can use their own agents and online research during development. Cite sources in the PR. Deploy a general construction, with mathematical templates allowed. Precomputed per-instance answer lookup and tuning to private inputs are excluded. The official solver executes offline for one CPU second on one thread with 1 GiB of memory. The platform checks the complete returned construction.
 
