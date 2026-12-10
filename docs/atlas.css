@@ -260,6 +260,12 @@ button{font:inherit;cursor:pointer}
 .src a{color:var(--strong)}
 details.spec summary{cursor:pointer;font-weight:600;font-size:14px;min-height:36px;display:flex;align-items:center}
 details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(--mono);color:var(--ink2);background:#f5f7fb;border-radius:10px;padding:12px;margin:6px 0 0}
+.cfg-options{flex:none;padding:8px 26px;border-bottom:1px solid var(--line);background:var(--card)}
+.cfg-options .tabs{display:flex;flex-wrap:wrap;gap:6px}
+.cfg-exact{display:block;color:var(--ink2);overflow-wrap:anywhere;font-family:var(--mono);font-weight:400}
+.cfg-path,.cfg-detail{white-space:pre-wrap;overflow-wrap:anywhere}
+#cfg-objective{min-width:0}
+#author-board h3{margin:24px 0 8px}
 .dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dl button{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13.5px}
 .dl button:first-child{background:var(--ink);color:#fff;border-color:var(--ink)}

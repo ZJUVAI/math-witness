@@ -26,6 +26,7 @@ function playbackTiming(now, start = atlasPlaybackStart) {
   };
 }
 const fmt = v => v == null ? '—' : v.toFixed(2);
+let configBoardIndex = 0, configCurveKey = null, configModal = null;
 function band(v) { if (v == null) return 'var(--untested)'; if (v < 40) return 'var(--loss)'; if (v < 50) return 'var(--under)'; if (v === 50) return 'var(--tie)'; if (v <= 65) return 'var(--over)'; return 'var(--strong)'; }
 
 /* ---------------- construction renderer ---------------- */
@@ -115,10 +116,10 @@ function player(seq) {
   const indices = seq.map((_,index) => index);
   const archive = indices.filter(i => seq[i].archived);
   const recorded = indices.filter(i => seq[i].recorded);
-  const first = seq.find(f => f.official) || seq.find(f => f.reference_current) || seq.find(f => f.resultId);
+  const first = seq.find(f => f.configuration_frame || f.official) || seq.find(f => f.reference_current) || seq.find(f => f.resultId);
   const current = indices.filter(i => {
     const f = seq[i];
-    const included = first?.resultId ? f.resultId : f.official || f.reference_current;
+    const included = f.configuration_frame || (first?.resultId ? f.resultId : f.official || f.reference_current);
     return included && f.public_n === first.public_n &&
       f.aspect === first.aspect && f.objective_label === first.objective_label && f.note === first.note;
   });
@@ -173,12 +174,15 @@ const featuredIds = ['R22', 'R11', 'DS13', 'DG03', 'R62', 'R52', 'R49', 'AC04'];
 function tourOrder(ids) {
   const eligible = new Set(ids);
   const featured = featuredIds.filter(id => eligible.has(id) && F[id]);
-  return [...new Set([...featured, ...ids.filter(id => F[id]), ...ids])];
+  const active = pilot.config_feed?.family_id;
+  return [...new Set([...(eligible.has(active) ? [active] : []), ...featured, ...ids.filter(id => F[id]), ...ids])];
 }
-function openForSubmission(it) { return Boolean(it.row.submission_url); }
+function openForSubmission(it) { return Boolean(pilot.config_feed ? it.config : it.row.submission_url); }
+function submissionStatus(it) { return it.config ? '逐档 JSON 可投稿' : it.history ? '旧协议 · 供浏览' : openForSubmission(it) ? '可投稿' : '暂未开放投稿'; }
 function animationStatus(it) {
   const frames = F[it.id]?.frames;
   if (!frames?.length) return '动画待补';
+  if (it.config) return '当前档已验证构造';
   if (frames.some(frame => frame.official)) return '官方公开构造';
   return frames.some(frame => frame.recorded) ? '公开练习回放' : '公开练习终态';
 }
@@ -351,8 +355,9 @@ function zoomTo(id) {
   $('focus').hidden = false;
   $('focus').style.animation = 'none'; void $('focus').offsetWidth; $('focus').style.animation = '';
   $('focus-count').textContent = `${idx + 1} / ${tour.length}`;
-  const statuses = [id, it.areaZh, openForSubmission(it) ? '可投稿' : '暂未开放投稿', animationStatus(it)];
-  if (Number.isFinite(it.official?.score)) statuses.push('官方 Sol ' + fmt(it.official.score));
+  const statuses = [id, it.areaZh, submissionStatus(it), animationStatus(it)];
+  if (it.config) statuses.push(configCoverageLabel(it.config));
+  if (!it.history && !it.config && Number.isFinite(it.official?.score)) statuses.push('官方 Sol ' + fmt(it.official.score));
   if (it.score != null) statuses.push('社区最佳 ' + fmt(it.score));
   $('focus-meta').textContent = statuses.join(' · ');
   $('focus-title').textContent = it.zh;
@@ -431,8 +436,9 @@ document.addEventListener('atlas-filter', event => {
 function renderAtlasStats() {
   $('n-fam').textContent = items.length;
   $('n-areas').textContent = D.areas.length;
-  $('stats').innerHTML = [[items.length,'个数学构造题组'], [D.areas.length,'个数学领域'],
-    [items.filter(it => F[it.id]).length,'个题组已有公开构造'], [items.filter(openForSubmission).length,'个题组开放投稿']]
+  const stats = pilot.config_feed ? [[1,'个试点题组开放投稿'],[pilot.config_feed.configurations.length,'个公开配置']]
+    : [[items.filter(it => F[it.id]).length,'个题组已有公开构造'], [items.filter(openForSubmission).length,'个题组开放投稿']];
+  $('stats').innerHTML = [[items.length,'个数学构造题组'], [D.areas.length,'个数学领域'], ...stats]
     .map(([value, label]) => `<div><dt>${value}</dt><dd>${label}</dd></div>`).join('');
   const trackLabels = {R:'研究候选', A:'算法测试', C:'复现对照', E:'暂缓'};
   const trackColors = {R:'var(--strong)', A:'var(--over)', C:'var(--gold-d)', E:'var(--ink3)'};
@@ -443,6 +449,7 @@ function renderAtlasStats() {
   $('mix-legend').innerHTML = tracks.map(({key,count}) =>
     `<span><i style="--c:${trackColors[key]}"></i><b>${trackLabels[key]}</b>${count} 题</span>`).join('');
 }
+if (pilot.config_feed) configPilotCopy();
 renderAtlasStats();
 if (pilot.data_kind === 'ui_fixture') {
   $('data-notice').hidden = false;
@@ -489,6 +496,7 @@ function conditionText(row) {
 }
 
 function renderBoard() {
+  if (pilot.config_feed) return renderConfigModelBoard();
   const rows = modelGroups.get(modelGroup) || [];
   const keys = [...modelGroups.keys()];
   $('lb-scope').innerHTML = keys.map((key,i) => `<button type="button" data-group="${i}" aria-pressed="${key===modelGroup}">${generationTitle[key] || (key==='history'?'历史 Sol':'同条件批次 '+esc(key))}</button>`).join('');
@@ -543,6 +551,7 @@ function programDetails(result) {
 }
 
 function renderAuthors(id) {
+  if (pilot.config_feed) return renderConfigAuthorBoard();
   const item = items.find(it => it.id === id) || items[0];
   if (!item) {
     $('author-board').textContent='暂无已发布题目。';
@@ -789,8 +798,9 @@ function sortFam(list) {
 function starHTML(it) {
   const has = !!F[it.id], r = hash(it.id + '~');
   const dx = ((r() - .5) * 16).toFixed(1), dy = ((r() - .5) * 26).toFixed(1);
-  const meta = [animationStatus(it), openForSubmission(it) ? '可投稿' : '暂未开放投稿'];
-  if (Number.isFinite(it.official?.score)) meta.push('官方 Sol '+fmt(it.official.score));
+  const meta = [animationStatus(it), submissionStatus(it)];
+  if (it.config) meta.push(configCoverageLabel(it.config));
+  if (!it.history && !it.config && Number.isFinite(it.official?.score)) meta.push('官方 Sol '+fmt(it.official.score));
   if (it.score != null) meta.push(`社区最佳 <b style="--c:${bandLight(it.score)}">${fmt(it.score)}</b>`);
   if (proofLabel(it)) meta.push(proofLabel(it));
   return `<li class="star${has ? '' : ' ghost'}" style="--dx:${dx}px;--dy:${dy}px"><button type="button" data-id="${esc(it.id)}" aria-label="${esc(it.id)} ${esc(it.zh)}">
@@ -822,8 +832,8 @@ function renderRegions() {
   $('count').textContent = filtering ? `显示 ${shown} / ${items.length} 个题组` : `${items.length} 个题组，${D.areas.length} 个天区`;
   const visible = items.filter(matches);
   if (visible.length && !visible.some(it=>it.id === state.selected)) selectFamily(visible[0].id);
-  $('catalog-table').innerHTML = visible.length ? `<table class="lbt"><thead><tr><th>题组</th><th>领域</th><th>投稿</th><th>公开构造</th><th>官方 Sol</th><th>社区最佳</th></tr></thead><tbody>${visible.map(it =>
-    `<tr><td><button class="table-topic" type="button" data-id="${esc(it.id)}">${esc(it.id)}　${esc(it.zh)}</button> ${proofLabel(it)}</td><td>${esc(it.areaZh)}</td><td>${openForSubmission(it)?'可投稿':'暂未开放'}</td><td>${animationStatus(it)}</td><td>${Number.isFinite(it.official?.score)?fmt(it.official.score):'—'}</td><td>${fmt(it.score)}</td></tr>`
+  $('catalog-table').innerHTML = visible.length ? `<table class="lbt"><thead><tr><th>题组</th><th>领域</th><th>投稿</th><th>公开构造</th><th>${pilot.config_feed ? '社区覆盖' : '官方 Sol'}</th><th>${pilot.config_feed ? '社区最佳五档均分' : '社区最佳'}</th></tr></thead><tbody>${visible.map(it =>
+    `<tr><td><button class="table-topic" type="button" data-id="${esc(it.id)}">${esc(it.id)}　${esc(it.zh)}</button> ${proofLabel(it)}</td><td>${esc(it.areaZh)}</td><td>${submissionStatus(it)}</td><td>${animationStatus(it)}</td><td>${pilot.config_feed ? (it.config ? configCoverageLabel(it.config) : '—') : Number.isFinite(it.official?.score) ? fmt(it.official.score) : '—'}</td><td>${fmt(it.score)}</td></tr>`
   ).join('')}</tbody></table>` : '<p class="count">没有匹配的题组。</p>';
   $('regions').hidden = state.table;
   $('catalog-table').hidden = !state.table;
@@ -1071,12 +1081,13 @@ function download(it, ext) {
   setTimeout(() => URL.revokeObjectURL(url),800);
 }
 
-function openModal(id, from) {
+function openModal(id, from, selection) {
   const it = byId.get(id);
   if (!it || modal.open) return;
   returnEl = from || document.activeElement;
   selectFamily(id);
-  renderModal(it);
+  if (it.config) renderConfigModal(it,selection);
+  else renderModal(it);
 }
 
 function renderModal(it, saved) {
@@ -1105,7 +1116,7 @@ function renderModal(it, saved) {
     `<button type="button" data-tier="${i+1}">第${i+1}档</button>`).join('');
   $('m-in').innerHTML = `<div class="m-head">
     <div style="min-width:0"><div class="m-meta"><span class="tile-id">${esc(id)}</span><span class="chip">${esc(it.areaZh)}</span>
-      <span class="chip">${open ? '开放投稿' : '暂未开放投稿'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
+      <span class="chip">${it.history ? '旧协议 · 供浏览' : open ? '开放投稿' : '暂未开放投稿'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
       <h2 id="m-title">${esc(it.zh)}<small>${esc(it.en)}</small></h2><p class="m-brief">${esc(it.briefZh)}</p></div>
     <div style="display:flex;gap:16px;align-items:flex-start"><div class="m-score">${score}</div><button type="button" class="close" data-close aria-label="关闭">×</button></div></div>
     <div class="m-body"><div>
@@ -1163,6 +1174,11 @@ function refreshOpenModal() {
   if (!modal.open) return;
   const next = byId.get(modalItem.id);
   if (!next) { closeModal(); return; }
+  if (configModal) {
+    renderConfigModal(next,{configId:configModal.cfg.id,entryId:configModal.entryId,playing:configModal.playing,
+      scroll:modal.querySelector('.m-body').scrollTop,focus:document.activeElement});
+    return;
+  }
   const saved = {tier:modalTier, program:modalProgram, selection:stageSelection,
     frame:mPlay?.seq[shownStage], focus:document.activeElement, scroll:modal.querySelector('.m-body').scrollTop};
   resetModalPlayer();
@@ -1171,10 +1187,12 @@ function refreshOpenModal() {
 
 function closeModal() { if (modal.open) modal.close(); }
 motionPreference.addEventListener('change', () => {
-  if (modal.open) { updatePlaybackButtons(); displayStage(); }
+  if (!modal.open) return;
+  if (configModal) chooseConfigEntry(configModal.entryId,configModal.playing);
+  else { updatePlaybackButtons(); displayStage(); }
 });
 modal.addEventListener('close', () => {
-  modalOpen = false; resetModalPlayer();
+  modalOpen = false; configModal = null; resetModalPlayer();
   $('m-in').replaceChildren();
   const catalog = $(returnEl?.classList.contains('table-topic') ? 'catalog-table' : 'regions');
   const source = returnEl?.isConnected ? returnEl : [...catalog.querySelectorAll('button[data-id]')].find(b=>b.dataset.id===modalItem.id);
@@ -1185,6 +1203,7 @@ modal.addEventListener('change', e => {
 });
 modal.addEventListener('click', e => {
   if (e.target === modal || e.target.closest('[data-close]')) return closeModal();
+  if (configModal) return handleConfigModalClick(e.target);
   const tier = e.target.closest('[data-tier]');
   if (tier) { modalTier = Number(tier.dataset.tier); updateTier(true); return; }
   const stage = e.target.closest('[data-st]');
@@ -1209,6 +1228,7 @@ modal.addEventListener('click', e => {
 
 function renderOfficialResults() {
   const host = $('official-results');
+  if (pilot.config_feed) { host.dataset.revision=pilot.config_feed.revision; return; }
   const measured = items.filter(it=>it.official?.model);
   const expanded = host.querySelector('details')?.open || false;
   if (!measured.length) {
@@ -1234,13 +1254,12 @@ $('official-results').addEventListener('click', e=>{
 renderOfficialResults();
 
 // Only validated whole revisions replace the current in-memory scene and boards.
-function acceptOfficialRevision(feed) {
-  if (pilot.official_feed?.revision === feed.revision) return;
-  const next = publicAtlas({...pilot,official_feed:feed},bandLight);
+function applyAtlasRevision(update) {
+  const next = publicAtlas({...pilot,...update},bandLight);
   const focused = zoom.target ? zoom.id : null;
   const pinnedFrame = focused && zoom.play.pinned != null ? zoom.seq[zoom.play.pinned] : null;
   const authorFamily = $('author-family').value;
-  pilot.official_feed = feed;
+  Object.assign(pilot,update);
   D = next; F = next.frames; items = sortedItems(next);
   byId = new Map(items.map(it=>[it.id,it]));
   configureModelGroups();
@@ -1259,21 +1278,389 @@ function acceptOfficialRevision(feed) {
   }
   refreshOpenModal();
 }
-if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && document.body.dataset.official) {
+const configRoute = document.body.dataset.configPilot;
+if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || document.body.dataset.official)) {
   let checking = false;
   const refresh = async () => {
     if (checking || document.hidden) return;
     checking = true;
     try {
-      acceptOfficialRevision(checkOfficialFeed(await atlasJSON(document.body.dataset.official)));
+      if (configRoute) {
+        const config_feed=adaptConfigPilot(await atlasJSON(configRoute));
+        if (config_feed.family_id !== pilot.config_feed.family_id) throw Error('试点题组版本不一致');
+        if (pilot.config_feed.revision !== config_feed.revision) {
+          const configId=pilot.config_feed.configurations[configBoardIndex]?.id;
+          configBoardIndex=Math.max(0,config_feed.configurations.findIndex(cfg=>cfg.id===configId));
+          applyAtlasRevision({config_feed});
+        }
+      } else {
+        const official_feed=checkOfficialFeed(await atlasJSON(document.body.dataset.official));
+        if (pilot.official_feed?.revision !== official_feed.revision) applyAtlasRevision({official_feed});
+      }
     } catch (error) { console.warn('保留上一完整数据版本',error); }
     finally { checking = false; }
   };
   window.setInterval(refresh,15000);
   document.addEventListener('visibilitychange', refresh);
 }
+/* ---------------- per-configuration JSON pilot ---------------- */
+function configCoverageLabel(feed) {
+  const count = feed.configurations.filter(cfg=>configPilotEntries(cfg).some(record=>record.kind === 'community')).length;
+  return '社区覆盖 ' + count + ' / ' + feed.configurations.length;
+}
+
+function configObjective(value) {
+  const text = String(value);
+  const parts = text.split('/');
+  if (parts.length !== 2) return esc(text);
+  const valueAsNumber = Number(parts[0])/Number(parts[1]);
+  if (!Number.isFinite(valueAsNumber)) return esc(text);
+  return '<span title="' + esc(text) + '">≈ ' + new Intl.NumberFormat('zh-CN',{
+    useGrouping:false, maximumFractionDigits:4
+  }).format(valueAsNumber) + '</span><small class="cfg-exact"> ' + esc(text) + '</small>';
+}
+
+function configTable(columns, rows) {
+  return '<div class="lb-table-wrap"><table class="lbt"><thead><tr>' +
+    columns.map(label=>'<th scope="col">'+esc(label)+'</th>').join('') +
+    '</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>';
+}
+
+function configScoreCells(configs, row, indexPrompt) {
+  return row.scores.map((score,index)=> {
+    if (score == null) return '<td class="num">—</td>';
+    const record = row.records[index][0];
+    return '<td class="num"><button class="model-choice" type="button" data-open-config="' +
+      esc(configs[index].id) + '" data-open-entry="' + esc(record.id) + '" aria-label="' +
+      esc(indexPrompt+'，n = '+configs[index].n+'，'+fmt(score)+' 分') + '" title="完整得分 '+
+      esc(String(score))+'">' + fmt(score) + '</button></td>';
+  }).join('');
+}
+
+function renderConfigModelBoard() {
+  const feed = pilot.config_feed;
+  const rows = configPilotStanding(feed,'model');
+  const ranked = rows.filter(row=>row.total !== null).length > 1;
+  let previous = null, rank = 0;
+  $('lb-scope').replaceChildren();
+  $('lb-scope-note').textContent = feed.family_id + ' · ' + feed.protocol_version +
+    ' · 每档独立生成，预算 '+feed.model_budget_seconds+' 秒 · 数据版本 '+feed.revision.slice(0,12);
+  if (!rows.length) {
+    $('lbt').innerHTML = '<tbody><tr><td>官方模型实测待补。</td></tr></tbody>';
+    return;
+  }
+  const columns = feed.configurations.map(cfg=>'<th scope="col">n = '+cfg.n+'</th>').join('');
+  const body = rows.map((row,index)=>{
+    if (previous !== row.total) rank = index+1;
+    previous = row.total;
+    return '<tr><td>'+(ranked && row.total !== null ? rank : '—')+'</td><td>'+
+      esc(row.name)+(row.version ? '<small class="cfg-exact"> '+esc(row.version)+'</small>' : '')+'</td>'+
+      configScoreCells(feed.configurations,row,row.name)+'<td>'+row.coverage+' / 5</td><td>'+fmt(row.total)+'</td></tr>';
+  }).join('');
+  $('lbt').innerHTML = '<thead><tr><th>名次</th><th>官方模型</th>'+columns+
+    '<th>覆盖</th><th>五档均分</th></tr></thead><tbody>'+body+'</tbody>';
+}
+
+function configEntryButton(cfg, record) {
+  return '<button class="model-choice" type="button" data-open-config="' + esc(cfg.id) +
+    '" data-open-entry="' + esc(record.id) + '">' + esc(record.author_name) + '</button>';
+}
+function configReplication(record) {
+  return record.replication ? '公开构造复现' : '—';
+}
+
+function configResultScore(record) {
+  const rounded=fmt(record.score);
+  const slight=rounded==='50.00' && !record.replication ?
+    {win:'略优于 Base',loss:'略低于 Base'}[record.outcome] : null;
+  const precision=esc(String(record.score));
+  return '<span title="完整得分 '+precision+'"><b style="color:'+band(record.score)+'">'+rounded+'</b> 分</span>'+
+    (slight ? ' · '+slight+'<small class="cfg-exact">完整得分 '+precision+'</small>' : '')+
+    (record.replication ? ' · 公开构造复现' : '');
+}
+
+function renderConfigAuthorBoard() {
+  const feed = pilot.config_feed;
+  const configs = feed.configurations, cfg = configs[configBoardIndex] || configs[0];
+  const authors = configPilotStanding(feed,'community');
+  const rows = authors.filter(row=>row.records[configBoardIndex]?.length)
+    .sort((a,b)=>b.scores[configBoardIndex]-a.scores[configBoardIndex] || a.key.localeCompare(b.key));
+  let rank = 0, previous = null;
+  const boardRows = rows.map((row,index)=>{
+    const [best,...earlier] = row.records[configBoardIndex];
+    if (previous!==best.score) rank=index+1;
+    previous=best.score;
+    const history = earlier.length ? '<details><summary>其他投稿 '+earlier.length+' 份</summary>' + earlier.map(record=>
+      '<p class="lb-note">'+configEntryButton(cfg,record)+' · '+fmt(record.score)+' 分 · '+
+      configObjective(record.objective)+' · '+publicBoardLink(record.pr_url,'PR')+'</p>').join('')+'</details>' : '';
+    return '<tr><td>'+rank+'</td><td>'+configEntryButton(cfg,best)+history+'</td><td class="num">'+
+      configObjective(best.objective)+'</td><td>'+configResultScore({...best,replication:false})+'</td><td>'+configReplication(best)+
+      '</td><td>'+publicBoardLink(best.pr_url,'PR')+'</td></tr>';
+  });
+  let complete = 0;
+  previous = null; rank = 0;
+  const totals = authors.map(row=>{
+    if (row.total!==null) {
+      complete++;
+      if (previous!==row.total) rank=complete;
+      previous=row.total;
+    }
+    return '<tr><td>'+(row.total===null ? '—' : rank)+'</td><td>'+esc(row.name)+'</td><td>'+
+      row.coverage+' / 5</td><td>'+fmt(row.total)+'</td></tr>';
+  });
+  $('author-board').innerHTML = '<label>公开规模 <select data-config-board>'+
+    configs.map((item,i)=>'<option value="'+i+'"'+(item===cfg?' selected':'')+'>n = '+item.n+'</option>').join('')+
+    '</select></label><h3>单档榜</h3>'+(boardRows.length ? configTable(['名次','作者','原始目标值','分数','复现','提交'],boardRows) :
+    '<p class="lb-note">本档已有 Base，等待社区提交。</p>')+'<h3>题组总榜</h3>'+
+    (totals.length ? configTable(['名次','作者','覆盖','五档均分'],totals) : '<p class="lb-note">暂无社区实测。集齐五档才计算题组均分。</p>');
+  renderConfigCurve();
+}
+
+function renderConfigCurve() {
+  const feed = pilot.config_feed;
+  const series = [...configPilotStanding(feed,'model'),...configPilotStanding(feed,'community')];
+  const selected = series.find(row=>row.key===configCurveKey) || series[0];
+  configCurveKey = selected?.key ?? null;
+  const y = score=>235-2*score;
+  const x = i=>68+i*126;
+  const axes = [0,25,50,75,100].map(score=>'<line class="'+(score===50?'cv-ref':'cv-axis')+'" x1="55" x2="598" y1="'+
+    y(score)+'" y2="'+y(score)+'"/><text class="cv-t" text-anchor="end" x="48" y="'+(y(score)+4)+'">'+score+'</text>').join('');
+  const marks = feed.configurations.map((cfg,index)=>{
+    const score=selected?.scores[index];
+    const dot=score == null ? '' : '<circle class="cv-dot on" style="--c:#3b6fe0" r="5" cx="'+x(index)+'" cy="'+y(score)+
+      '"><title>n = '+cfg.n+' · '+fmt(score)+' 分</title></circle><text class="cv-t" text-anchor="middle" x="'+x(index)+'" y="'+
+      (y(score)-12)+'">'+fmt(score)+'</text>';
+    return dot+'<text class="cv-t" text-anchor="middle" x="'+x(index)+'" y="263">n = '+cfg.n+'</text>';
+  }).join('');
+  const select = series.length ? '<label>成绩记录 <select data-config-curve>'+series.map((row,i)=>
+    '<option value="'+i+'"'+(row===selected?' selected':'')+'>'+esc(row.name+(row.version?' · '+row.version:''))+'</option>').join('')+'</select></label>' : '';
+  $('lb-curve').innerHTML=select+'<svg viewBox="0 0 620 280" role="img" aria-label="公开规模的独立成绩，50 分为 Base">'+axes+marks+'</svg>';
+  $('curve-finding').textContent=selected ? selected.name+' · '+selected.coverage+' / 5 档已有成绩'
+    : '暂无成绩。虚线是每档 Base 的 50 分。';
+}
+
+function configPilotCopy() {
+  const hero = document.querySelector('.hero .lede');
+  hero.innerHTML = '浏览 <b id="n-fam">…</b> 个数学构造题组、<b id="n-areas">…</b> 个天区。逐档试点开放一个题组、五个公开规模 n，任选一档提交 JSON，平台验证构造并评分。';
+  document.querySelector('.about-lead p').textContent='每档提交一个具体的数学对象。经验证的同规模学界构造可用作 Base；内部 Base 从 G 随机贪心、L 局部搜索、M 多起点搜索各三次的有效结果中取最佳。';
+  document.querySelector('.steps').innerHTML=[
+    ['选择公开规模','打开试点题卡，从五个 n 中选择一档。'],
+    ['提交构造 JSON','按当前档的字段说明提交具体数学对象。'],
+    ['验证并比较 Base','平台独立重算目标值。注明出处并原样复现本档 Base 得 50 分。'],
+    ['查看成绩','每档单独上榜。五档都有有效成绩后，以各档最佳成绩等权计算总分。']
+  ].map(([name,body])=>'<li><h3>'+name+'</h3><p>'+body+'</p></li>').join('');
+  document.querySelector('#board .sec-sub').textContent='逐档 JSON 试点的实测成绩。官方模型每个 n 独立生成。';
+  document.querySelector('#authors .sec-sub').textContent='所选公开规模的个人最佳成绩，以及同一题组的五档总榜。';
+  $('author-family').closest('label').hidden=true;
+  document.querySelector('#scaling h2').textContent='五档成绩对照';
+  document.querySelector('#scaling .ch-text > p').textContent='五个公开规模可以使用五份不同的 JSON 构造。缺档留空，虚线表示该档 Base。';
+  document.querySelector('#scaling .ch-hint').textContent='选择一位作者或模型，查看各档独立成绩。';
+  $('domains').hidden=true;
+  $('score-legend').setAttribute('aria-label','试点题组社区五档总分图例');
+  if (pilot.config_feed.data_kind === 'ui_fixture') {
+    $('data-notice').hidden=false;
+    $('data-notice').textContent='联调测试数据 · 成绩和投稿记录为虚构示例';
+  }
+}
+
+function configRecordText(record) {
+  return record.witness_json ?? JSON.stringify(record.witness,null,2);
+}
+
+function renderConfigModal(item, saved) {
+  resetModalPlayer();
+  modalItem=item;
+  const feed=item.config;
+  const cfg=feed.configurations.find(candidate=>candidate.id===saved?.configId) || feed.configurations[0];
+  configModal={cfg,scene:configPilotScene(item.row,cfg),entryId:saved?.entryId ?? 'base',
+    playing:Boolean(saved?.playing),shown:null};
+  const {scene}=configModal;
+  const records = [{...cfg.base,id:'base',author_name:'Base'},...configPilotEntries(cfg)];
+  if (!records.some(record=>record.id===configModal.entryId)) configModal.entryId='base';
+  const configButtons=feed.configurations.map(candidate=>'<button type="button" data-cfg-change="'+
+    esc(candidate.id)+'" class="'+(candidate===cfg?'on':'')+'" aria-pressed="'+(candidate===cfg)+'">n = '+candidate.n+'</button>').join('');
+  const stageButtons=records.map(record=>'<button type="button" data-cfg-entry="'+esc(record.id)+'" aria-pressed="false">'+
+    esc(record.author_name)+(record.kind==='model'?' · 官方':'')+'</button>').join('');
+  const publicPath='submissions/<login>/'+feed.family_id+'/'+cfg.id+'/construction.json';
+  const baseType=cfg.base.kind==='academic'?'学界 Base':'内部 Base';
+  const source=publicBoardLink(cfg.base.source.url,cfg.base.source.label);
+  const coverage=configCoverageLabel(feed);
+  const status = item.row.proven_optimality ? '<span class="chip">'+proofLabel(item)+'</span>' : '';
+  const fieldSpec=cfg.json_spec ? '<p class="cfg-detail">'+esc(cfg.json_spec)+'</p>' : '';
+  const constraints=cfg.constraints ? '<p class="cfg-detail">'+esc(cfg.constraints)+'</p>' : '';
+  const subtitle=cfg.title ? '<p>'+esc(cfg.title)+'</p>' : '';
+  const modalRanking=renderConfigModalRanking(cfg,feed);
+  $('m-in').innerHTML='<div class="m-head"><div><div class="m-meta"><span class="tile-id">'+
+    esc(item.id)+'</span><span class="chip">逐档 JSON 试点</span>'+status+'</div><h2 id="m-title">'+esc(item.zh)+
+    '<small>'+esc(item.en)+'</small></h2><p class="m-brief">'+esc(item.briefZh)+'</p></div>'+
+    '<button class="close" type="button" data-close aria-label="关闭">×</button></div>'+
+    '<div class="cfg-options"><div class="tabs" role="group" aria-label="公开规模">'+configButtons+'</div></div>'+
+    '<div class="m-body"><div><section class="panel"><div class="p-h"><h3>当前档构造</h3><span id="cfg-origin"></span></div>'+
+    (scene?'<div class="stage"><canvas id="cfg-canvas" role="img"></canvas></div>':'<div class="stage"><div class="stage-empty">几何待补</div></div>')+
+    '<div class="stage-read"><div id="cfg-objective"></div><span id="cfg-score"></span></div>'+
+    '<div id="cfg-sources" class="board-note"></div><div class="stage-pills m-stage-pills">'+stageButtons+
+    (scene?'<button type="button" data-cfg-play>轮播本档</button><button type="button" data-cfg-replay>重看构造</button>':'')+
+    '</div><p class="note" id="cfg-note"></p><details class="spec" id="cfg-witness"><summary>当前构造原始 JSON</summary><pre></pre></details>'+
+    '</section><section class="panel"><div class="p-h"><h3>题意与当前配置</h3></div>'+subtitle+
+    '<p>'+esc(item.row.definition || item.briefZh)+'</p>'+constraints+'<p class="src">'+esc(item.row.source_name)+'</p></section></div>'+
+    '<div><section class="panel"><div class="p-h"><h3>'+baseType+'</h3><span>n = '+cfg.n+' · '+(cfg.direction==='max'?'最大化':'最小化')+
+    '</span></div><p>原始目标值 '+configObjective(cfg.base.objective)+' · '+source+'</p><p class="board-note">Base 版本 '+esc(cfg.base.version)+
+    '</p></section><section class="panel"><div class="p-h"><h3>提交本档 JSON</h3></div>'+fieldSpec+
+    '<p><code class="cfg-path">'+esc(publicPath)+'</code></p><p>'+publicBoardLink(cfg.submission_url,'公开题面与 PR 投稿说明')+
+    '</p><p class="board-note">PR 目标分支为 <code>feature/per-config-json</code>。若原样复现 Base，在同目录的 <code>meta.json</code> 填写公开来源 <code>source</code> 与 <code>reproduction: true</code>。</p>'+
+    '<div class="dl"><button type="button" data-cfg-download>下载本档 JSON 样例</button></div></section>'+
+    '<section class="panel"><div class="p-h"><h3>本档作者榜</h3><span>'+coverage+'</span></div>'+modalRanking+'</section></div></div>';
+  if (!modal.open) modal.showModal();
+  modalOpen=true;
+  $('cfg-witness').addEventListener('toggle',updateConfigWitness);
+  if (scene) {
+    mPlay=player(scene.frames);
+    const canvas=$('cfg-canvas');
+    const resize=()=>{if (canvas.isConnected) {stageSize=fitCanvas(canvas);drawConfigStage();}};
+    stageObserver=new ResizeObserver(resize);
+    stageObserver.observe(canvas);
+    stageSize=fitCanvas(canvas);
+  }
+  chooseConfigEntry(configModal.entryId,configModal.playing);
+  if (saved?.scroll) $('m-in').querySelector('.m-body').scrollTop=saved.scroll;
+  if (saved?.focus) {
+    const control=[...modal.querySelectorAll('button,a,summary')].find(node=>
+      ['cfgChange','cfgEntry','cfgPlay','cfgReplay','cfgDownload','close'].some(key=>
+        saved.focus.dataset[key] !== undefined && saved.focus.dataset[key] === node.dataset[key]) ||
+      (node.tagName==='A' && saved.focus.tagName==='A' && saved.focus.href===node.href) ||
+      (node.tagName==='SUMMARY' && saved.focus.tagName==='SUMMARY'));
+    (control || modal.querySelector('[data-close]')).focus({preventScroll:true});
+  }
+}
+
+function renderConfigModalRanking(cfg,feed) {
+  const index=feed.configurations.indexOf(cfg);
+  const records=configPilotStanding(feed,'community').filter(row=>row.records[index]?.length)
+    .sort((a,b)=>b.scores[index]-a.scores[index] || a.key.localeCompare(b.key));
+  let previous=null, rank=0;
+  const rows=records.map((row,index)=>{
+    const best=row.records[feed.configurations.indexOf(cfg)][0];
+    if(previous!==best.score) rank=index+1;
+    previous=best.score;
+    return '<tr><td>'+rank+'</td><td><button type="button" class="model-choice" data-cfg-entry="'+esc(best.id)+'">'+esc(best.author_name)+
+      '</button></td><td>'+configResultScore(best)+'</td></tr>';
+  });
+  return rows.length ? configTable(['名次','作者','分数'],rows) : '<p class="lb-note">本档暂无已验证社区投稿。</p>';
+}
+
+function configCurrentRecord() {
+  const {cfg,entryId}=configModal;
+  return entryId==='base' ? {...cfg.base,id:'base',author_name:'Base'} :
+    configPilotEntries(cfg).find(record=>record.id===entryId);
+}
+
+function updateConfigWitness() {
+  if (!configModal) return;
+  const details=$('cfg-witness');
+  details.querySelector('pre').textContent=details.open ? configRecordText(configCurrentRecord()) : '';
+}
+
+function renderConfigReadout(note) {
+  const {cfg,entryId,playing}=configModal;
+  const record=configCurrentRecord();
+  const score=entryId==='base' ? 50 : record.score;
+  $('cfg-origin').textContent=(record.kind==='model'?'官方模型 · ':'')+record.author_name+' · n = '+cfg.n;
+  $('cfg-objective').innerHTML='<span class="fr-o">原始目标值</span> '+configObjective(record.objective);
+  $('cfg-score').innerHTML=configResultScore({...record,score});
+  const source=record.source;
+  $('cfg-sources').innerHTML=source ? publicBoardLink(source.url,source.label) :
+    [record.pr_url && publicBoardLink(record.pr_url,'查看 PR'),record.source_url && publicBoardLink(record.source_url,'查看来源')].filter(Boolean).join(' · ');
+  $('cfg-note').textContent=note || '该构造的已验证 JSON 可在下方查看。';
+  $('cfg-canvas')?.setAttribute('aria-label',$('cfg-note').textContent);
+  for(const button of modal.querySelectorAll('.m-stage-pills [data-cfg-entry]')){
+    const active=button.dataset.cfgEntry===entryId;
+    button.setAttribute('aria-pressed',String(active));
+    button.classList.toggle('on',active);
+  }
+  const play=modal.querySelector('[data-cfg-play]');
+  if (play) {
+    play.disabled=reduced;
+    play.textContent=playing && !reduced ? '暂停轮播' : '轮播本档';
+  }
+  updateConfigWitness();
+}
+
+function chooseConfigEntry(id, playing=false) {
+  configModal.entryId=id;
+  configModal.playing=playing;
+  configModal.shown=null;
+  revealStarted=null;
+  const frame=mPlay?.seq.findIndex(record=>record.resultId===id) ?? -1;
+  if (playing && mPlay) mPlay.restart('current');
+  else if (frame>=0) mPlay.pin(frame);
+  renderConfigReadout(frame>=0 ? mPlay.seq[frame].note : null);
+  drawConfigStage();
+}
+
+function drawConfigStage(now=performance.now()) {
+  cancelAnimationFrame(mRaf);
+  if (!modal.open || !configModal || !stageSize || !mPlay) return;
+  const c=stageSize, p=mPlay.at(now), frame=mPlay.seq[p.shown];
+  const progress=revealStarted===null || reduced ? 1 : Math.min(1,(now-revealStarted)/900);
+  c.ctx.clearRect(0,0,c.w,c.h);
+  const box=boxIn(frame.aspect,24,20,c.w-48,c.h-40);
+  if (progress<1) frame.els.forEach(element=>drawEl(c.ctx,element,box,ease(Math.max(0,progress)),1.1));
+  else {
+    revealStarted=null;
+    if (configModal.playing || configModal.entryId===frame.resultId) drawPlayback(c.ctx,mPlay.seq,p,box,1.1,1.1,now);
+  }
+  if (configModal.playing && frame.resultId!==configModal.entryId) {
+    configModal.entryId=frame.resultId;
+    renderConfigReadout(frame.note);
+  }
+  if (!reduced && (configModal.playing || progress<1)) mRaf=requestAnimationFrame(drawConfigStage);
+}
+
+function handleConfigModalClick(target) {
+  const cfg=target.closest('[data-cfg-change]'), entry=target.closest('[data-cfg-entry]');
+  if (cfg) renderConfigModal(modalItem,{configId:cfg.dataset.cfgChange, entryId:'base', focus:cfg,
+    scroll:$('m-in').querySelector('.m-body').scrollTop});
+  else if (entry) chooseConfigEntry(entry.dataset.cfgEntry);
+  else if (target.closest('[data-cfg-play]')) chooseConfigEntry(configModal.entryId,!configModal.playing);
+  else if (target.closest('[data-cfg-replay]')) {
+    chooseConfigEntry(configModal.entryId);
+    revealStarted=performance.now();
+    drawConfigStage();
+  } else if (target.closest('[data-cfg-download]')) {
+    const url=URL.createObjectURL(new Blob([configRecordText(configModal.cfg.base)],{type:'application/json'}));
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download='construction.json';
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),800);
+  }
+}
+
+if (pilot.config_feed) {
+  for (const host of [$('board'),$('authors')]) host.addEventListener('click',event=>{
+    const button=event.target.closest('[data-open-config]');
+    if (button) openModal(pilot.config_feed.family_id,button,
+      {configId:button.dataset.openConfig,entryId:button.dataset.openEntry});
+  });
+  $('author-board').addEventListener('change',event=>{
+    if (!event.target.matches('[data-config-board]')) return;
+    configBoardIndex=Number(event.target.value);
+    renderConfigAuthorBoard();
+    $('author-board').querySelector('[data-config-board]').focus({preventScroll:true});
+  });
+  $('lb-curve').addEventListener('change',event=>{
+    if (!event.target.matches('[data-config-curve]')) return;
+    const feed=pilot.config_feed;
+    const rows=[...configPilotStanding(feed,'model'),...configPilotStanding(feed,'community')];
+    configCurveKey=rows[Number(event.target.value)]?.key ?? null;
+    renderConfigCurve();
+    $('lb-curve').querySelector('[data-config-curve]').focus({preventScroll:true});
+  });
+}
 const q = new URLSearchParams(location.search);
-if (q.get('open')) openModal(q.get('open'));
+if (q.get('open')) openModal(q.get('open'),null,{configId:q.get('config'),entryId:q.get('entry')});
 if (q.get('zoom')) zoomTo(q.get('zoom'));
 if (q.get('at') === 'catalogue') $('catalogue').scrollIntoView();
 })().catch(error => {
