@@ -1,0 +1,11 @@
+R22 — 图带宽 / Graph Bandwidth (minimize)
+
+Write fun(n, time_budget_s, seed). Return a Python list of vertices in order, containing each integer in range(n) exactly once. The target is to minimize the largest distance between the positions of the endpoints of any edge.
+
+The graph is undirected. For every pair 0 <= i < j < n, include the edge if j == i+1, if (i,j) == (0,n-1), or if h % 100 < 17. Here h is the unsigned big-endian integer from the first four bytes of SHA-256 of the ASCII string Fn12/R22/{n}/{i}/{j}, with the three variables written as ordinary decimal integers. Labels and positions are zero-based. Public example n = 20 has 53 edges.
+
+The participant may research and prototype online. The final function runs offline in Python 3.11 with one thread, 1 CPU second per call (including compilation and serialization) and a 1 GiB memory limit. Return the construction itself. Read no files, make no network calls and start no subprocesses. Fallbacks and branches based on mathematical properties of n are allowed. Direct lookups of precomputed answers and tuning to private test sizes are prohibited.
+
+Permitted imports: math fractions decimal random itertools collections functools operator heapq bisect statistics time array copy typing string re numbers cmath numpy hashlib.
+
+Score: the evaluator independently checks the permutation and measures its bandwidth. Equal to the frozen reference earns 50. For positive x and B set d=abs(x-B)/min(x,B). Add or subtract 20*min(1,d/0.01)+30*d/(d+0.05) from 50 according to whether the bandwidth is smaller or larger than B. Invalid or failed runs score 0. Each tier averages its three runs and the final score equally averages the five tiers. B is the best of the four reference-program medians, with the reviewed structural baseline.
