@@ -1,0 +1,15 @@
+R42 · 无正方形的格点集合
+
+Development range (inclusive): 37–94. Public practice n: 37, 38, 39. The five scoring sizes are private.
+
+Maximize the objective. R42 前 n 格点中禁止平行或旋转的正方形。 Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n. Subtract 1 from each returned label to get i.
+
+Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
+
+Evaluation runs offline in a fresh process with one thread, one CPU second per call and 1 GiB memory. No file I/O, subprocesses, native code or network. Permitted imports: math fractions decimal random itertools collections functools operator heapq bisect statistics time array copy typing string re numbers cmath numpy hashlib.
+
+Submitted Python source is checked before execution. Do not explicitly access attributes whose names start with an underscore, including special methods such as __getitem__. Use ordinary Python indexing and operators. For example, to sort candidates by cost, write candidates.sort(key=lambda y: costs[x][y]). Passing costs[x].__getitem__ as the sort key is rejected. A source-check rejection is reported as blocked and scores zero on every run of that submission.
+
+Each of five hidden sizes is evaluated with three seeds. Each tier averages its three scores; all five tiers have equal weight. Each method's Base candidate is the median of its three verified reference runs, and the strongest of the four candidates is Base. A tie earns 50. For positive objective x and Base B let d=abs(x-B)/min(x,B). Add 20*min(1,d/0.01)+30*d/(d+0.05) to 50 on improvement, or subtract it on a loss. A failed run earns 0. When exactly one objective is zero, a win earns 100 and a loss earns 0.
+
+Submit to ZJUVAI/math-witness main. Put solver.py and meta.json in submissions/<lowercase GitHub login>/R42/. Metadata: {"author":"<lowercase GitHub login>","family":"R42"}. Each file may be at most 64000 bytes.

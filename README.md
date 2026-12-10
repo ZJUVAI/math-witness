@@ -1,7 +1,9 @@
 # Math Witness
 
-用一份程序生成可以独立验证的数学构造。试点开放图带宽与定重循环差分能量挑战。参与者使用自己的 agent 和模型额度开发，平台对同一份 Python 源码离线复测。
+用一份程序生成可以独立验证的数学构造。参与者使用自己的 agent 和模型额度开发，平台对同一份 Python 源码离线复测。
 
+- [打开 Math Witness 星图、构造和榜单](https://zjuvai.github.io/math-witness/)
+- [全部开放题组与题面](problems/README.md)
 - [参与投稿](join.txt)
 - [各题组的开发范围和公开练习值](problems/development.json)（`range` 含两端，`practice` 列出练习用的 `n`）。官方 Sol 与社区投稿共用这份参数表。开放投稿的题目见下方题面。
 - [R52 定重循环差分能量题面](problems/R52/agent.txt)

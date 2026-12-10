@@ -15,15 +15,22 @@ def validate(base, head, login):
         raise ValueError("Expected two complete commit SHAs")
     slug = login.lower()
     if not re.fullmatch("[a-z][a-z0-9-]{1,39}", slug):
-        raise ValueError("Unsupported author slug in the R22 pilot")
+        raise ValueError("Unsupported submission author slug")
     prefix = f"submissions/{slug}/"
     changes = set(filter(None, git("diff", "--name-only", "--no-renames", "-z", base + "..." + head).decode().split("\0")))
     if prefix + "R22.py" in changes:
         family = "R22"
         solver, meta = prefix + "R22.py", prefix + "meta.json"
     else:
-        family = "R52"
-        solver, meta = prefix + "R52/solver.py", prefix + "R52/meta.json"
+        solvers = [p for p in changes if p.startswith(prefix) and p.endswith("/solver.py")]
+        if len(solvers) != 1:
+            raise ValueError("A PR must submit one solver")
+        solver = solvers[0]
+        family = solver[len(prefix):-len("/solver.py")]
+        published = json.loads(git("show", base + ":problems/open.json"))
+        if not re.fullmatch(r"[A-Z]{1,2}[0-9]{2}", family) or family == "R22" or family not in published:
+            raise ValueError("The submitted family is not open")
+        meta = prefix + family + "/meta.json"
     if solver not in changes or changes - {solver, meta}:
         raise ValueError("A PR must update one supported submission under the author's directory")
 

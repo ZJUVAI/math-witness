@@ -1,0 +1,15 @@
+AC04 · 整数B3集最小直径
+
+Development range (inclusive): 10–38. Public practice n: 4, 6, 8. The five scoring sizes are private.
+
+Minimize the objective. f(n) is the minimum max(A)-min(A) for an n-element integer set A such that all sums a_i+a_j+a_k with i<=j<=k are distinct. Repeated summands are allowed, and uniqueness is up to permutation. Normalize min(A)=0. Return dict elements: sorted n distinct nonnegative integers starting with 0. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+
+Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
+
+Evaluation runs offline in a fresh process with one thread, one CPU second per call and 1 GiB memory. No file I/O, subprocesses, native code or network. Permitted imports: math fractions decimal random itertools collections functools operator heapq bisect statistics time array copy typing string re numbers cmath numpy hashlib.
+
+Submitted Python source is checked before execution. Do not explicitly access attributes whose names start with an underscore, including special methods such as __getitem__. Use ordinary Python indexing and operators. For example, to sort candidates by cost, write candidates.sort(key=lambda y: costs[x][y]). Passing costs[x].__getitem__ as the sort key is rejected. A source-check rejection is reported as blocked and scores zero on every run of that submission.
+
+Each of five hidden sizes is evaluated with three seeds. Each tier averages its three scores; all five tiers have equal weight. Each method's Base candidate is the median of its three verified reference runs, and the strongest of the four candidates is Base. A tie earns 50. For positive objective x and Base B let d=abs(x-B)/min(x,B). Add 20*min(1,d/0.01)+30*d/(d+0.05) to 50 on improvement, or subtract it on a loss. A failed run earns 0. When exactly one objective is zero, a win earns 100 and a loss earns 0.
+
+Submit to ZJUVAI/math-witness main. Put solver.py and meta.json in submissions/<lowercase GitHub login>/AC04/. Metadata: {"author":"<lowercase GitHub login>","family":"AC04"}. Each file may be at most 64000 bytes.

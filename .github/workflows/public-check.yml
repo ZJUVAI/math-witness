@@ -1,4 +1,4 @@
-name: R22 public submission format
+name: Public submission format
 on:
   pull_request:
     branches: [main]
