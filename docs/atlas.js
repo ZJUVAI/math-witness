@@ -247,11 +247,12 @@ function layout() {
 }
 layout();
 
+let focusDrawing = null;
 const zoom = {id: null, t: 0, target: 0, from: null, play: null, seq: null, fam: null};
 let hover = null, skyVisible = true, modalOpen = false;
 
 function focusBox() {
-  if (S.w >= 980) return {x: S.w * .42, y: S.h * .14, w: S.w * .53, h: S.h * .66};
+  if (S.w > 980) return {x: S.w * .42, y: S.h * .14, w: S.w * .53, h: S.h * .66};
   // The mobile focus panel begins at 44svh; fit the whole construction above it.
   const top = Math.max(56, S.h * .08);
   const panelTop = Math.min(innerHeight, document.documentElement.clientHeight) * .44;
@@ -269,8 +270,9 @@ function drawSky(now) {
   }
   const zt = ease(zoom.t);
   for (const st of stars.values()) {
+    if (zt === 1) break;
     if (zoom.id === st.id && zt > 0) continue;
-    const dim = 1 - zt * .88;
+    const dim = 1 - zt;
     const dy = reduced ? 0 : Math.sin(now / 2600 + st.drift) * 4;
     const b = {...st.box, oy: st.box.oy + dy};
     const lit = hover === st.id;
@@ -313,7 +315,9 @@ function drawSky(now) {
     const p = zoom.play.at(now);
     const fb = focusBox(), target = boxIn(zoom.seq[p.shown].aspect || zoom.fam.aspect, fb.x, fb.y, fb.w, fb.h);
     const b = zoom.from ? lerpBox(zoom.from, target, zt) : {...target, oy: target.oy + (1 - zt) * 30};
-    drawPlayback(ctx, zoom.seq, p, b, zoom.from ? 1 : zt, 1 + zt * .25, now);
+    const scale = 1 + zt * .25;
+    focusDrawing = {box:b, playback:p, scale, now};
+    drawPlayback(ctx, zoom.seq, p, b, zoom.from ? 1 : zt, scale, now);
     syncFocusStage(p.shown);
   }
 }
@@ -347,11 +351,35 @@ sky.addEventListener('pointermove', e => {
   sky.style.cursor = hover ? 'pointer' : 'default';
 });
 sky.addEventListener('pointerleave', () => { hover = null; });
+// Test only the focused construction. Background stars and fading neighbors are decorative.
+function onFocusedDrawing(x, y, padding) {
+  if (!focusDrawing) return false;
+  const {box,playback,scale,now} = focusDrawing;
+  const frame = zoom.seq[playback.shown];
+  const container = frame.els.find(e => e.t === 'circle' && e.k === 'container');
+  if (container && Math.hypot(x-box.ox-container.x*box.W, y-box.oy-container.y*box.H) <= container.r*box.H+padding) return true;
+  if (x < box.ox-padding || x > box.ox+box.W+padding || y < box.oy-padding || y > box.oy+box.H+padding) return false;
+
+  // Replay the displayed frame into a fingertip-sized patch only when the user clicks.
+  const patch = document.createElement('canvas');
+  const side = 2*padding+1;
+  patch.width = patch.height = side;
+  const ctx = patch.getContext('2d');
+  ctx.translate(padding-x, padding-y);
+  drawPlayback(ctx,zoom.seq,playback,box,1,scale,now);
+  return ctx.getImageData(0,0,side,side).data.some((v,i) => i%4 === 3 && v > 0);
+}
 sky.addEventListener('click', e => {
-  const r = sky.getBoundingClientRect();
-  if (zoom.id) { const fb = focusBox(); const x = e.clientX - r.left, y = e.clientY - r.top; if (x < fb.x - 40 && S.w >= 980) unzoom(); return; }
-  const id = hit(e.clientX - r.left, e.clientY - r.top);
+  const r = sky.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  if (zoom.id) {
+    if (zoom.target && !onFocusedDrawing(x,y,e.pointerType === 'touch' ? 10 : 5)) unzoom();
+    return;
+  }
+  const id = hit(x,y);
   if (id) zoomTo(id);
+});
+document.addEventListener('click', e => {
+  if (zoom.target && !modalOpen && !e.target.closest('#sky,#focus,dialog,a,button,input,select,textarea,label,summary')) unzoom();
 });
 
 /* focus (zoomed) mode */
@@ -364,12 +392,13 @@ function zoomTo(id) {
     skyOpener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
       ? document.activeElement : document.querySelector('button[data-tour]');
     skyScroll = scrollY;
-    if (S.w < 980) skyEl.scrollIntoView({block:'start', behavior:'instant'});
+    if (S.w <= 980) skyEl.scrollIntoView({block:'start', behavior:'instant'});
   }
   selectFamily(id);
   const st = stars.get(id);
   zoom.from = zoom.id && zoom.id !== id ? null : (st ? {...st.box} : null);
   if (zoom.id && zoom.id !== id) { zoom.t = .0001; }
+  focusDrawing = null;
   zoom.id = id; zoom.fam = fam; zoom.seq = order(fam); zoom.play = player(zoom.seq); zoom.target = 1;
   hover = null; skyEl.classList.add('zoomed');
   const idx = tour.indexOf(id);
@@ -383,9 +412,10 @@ function zoomTo(id) {
   $('focus-meta').textContent = statuses.join(' · ');
   $('focus-title').textContent = it.zh;
   $('focus-en').textContent = it.en;
+  $('focus-en').hidden = !it.en || it.en.trim() === it.zh.trim();
   $('focus-brief').textContent = it.briefZh;
-  $('focus-stages').innerHTML = F[id] ? '<button type="button" data-focus-play>Time out for rebuff</button>' +
-    zoom.seq.map((f, i) => `<button type="button" data-st="${i}">${esc(STAGE_NAME(f.stage))} ${esc(f.value)}${f.best ? ' ★' : ''}</button>`).join('') : '';
+  $('focus-stages').innerHTML = F[id] ? (zoom.seq.length > 1 ? '<button type="button" data-focus-play>Pause playback</button>' : '') +
+    zoom.seq.map((f, i) => `<button type="button" data-st="${i}">${esc(STAGE_NAME(f.stage))} ${configObjective(f.value,false)}${f.best ? ' ★' : ''}</button>`).join('') : '';
   focusPlayButton = $('focus-stages').querySelector('[data-focus-play]');
   focusStageShown = -1;
   $('hero').inert = true;
@@ -393,14 +423,14 @@ function zoomTo(id) {
 }
 function syncFocusStage(i) {
   if (focusPlayButton) {
-    const action = reduced ? 'Reduced dynamic effects' : zoom.play.pinned === null ? 'Time out for rebuff' : 'We’ll continue the rebuff';
+    const action = reduced ? 'Reduced motion' : zoom.play.pinned === null ? 'Pause playback' : 'Resume playback';
     if (focusPlayButton.textContent !== action) focusPlayButton.textContent = action;
     if (focusPlayButton.disabled !== reduced) focusPlayButton.disabled = reduced;
   }
   if (i === focusStageShown) return; focusStageShown = i;
   const frame = zoom.seq[i], fam = zoom.fam;
   const n = frame.public_n ?? fam.n;
-  $('focus-val').textContent = frame.value;
+  $('focus-val').innerHTML = configObjective(frame.value,false);
   $('focus-note').textContent = frame.note?.zh || frame.note || fam.note.zh;
   $('focus-obj').textContent = n == null ? 'No public practice' : `${frame.objective_label || fam.objective.zh} · ${fam.direction === 'max' ? 'Maximize' : 'Minimize'} · Public size n = ${n}`;
   for (const b of $('focus-stages').querySelectorAll('[data-st]')) {
@@ -413,9 +443,10 @@ function unzoom() {
   if (!zoom.id) return;
   const st = stars.get(zoom.id);
   zoom.from = st ? {...st.box} : null; zoom.target = 0;
+  if (zoom.t === 0) zoom.id = null;
   skyEl.classList.remove('zoomed'); $('focus').hidden = true;
   $('hero').inert = false;
-  if (skyVisible && skyScroll != null && S.w < 980) scrollTo({top:skyScroll, behavior:'instant'});
+  if (skyVisible && skyScroll != null && S.w <= 980) scrollTo({top:skyScroll, behavior:'instant'});
   if (skyOpener?.isConnected && skyVisible) skyOpener.focus({preventScroll:true});
   skyScroll = null;
 }
@@ -438,8 +469,10 @@ document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click'
   zoomTo(tour[0]);
 }));
 addEventListener('keydown', e => {
-  if (modalOpen || !zoom.target || !$('focus').contains(e.target)) return;
-  if (e.key === 'Escape') unzoom(); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
+  if (!zoom.target || document.querySelector('dialog[open]')) return;
+  if (e.key === 'Escape') { unzoom(); return; }
+  if (!$('focus').contains(e.target)) return;
+  if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1);
 });
 
 
