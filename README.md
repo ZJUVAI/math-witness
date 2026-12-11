@@ -1,6 +1,6 @@
 # Math Witness
 
-Math Witness evaluates concrete mathematical constructions. Open the [problem atlas](https://zjuvai.cn/math-witness/) to browse 100 families, inspect constructions and see verified results. The current challenges are packing unequal disks (PK06) and unit distances in the plane (DG07), each at five public sizes.
+Math Witness evaluates concrete mathematical constructions. Open the [problem atlas](https://zjuvai.cn/math-witness/) to browse 100 families, inspect constructions and see verified results. 58 families accept JSON submissions at five sizes each, for 290 open configurations.
 
 ## Submit a construction
 

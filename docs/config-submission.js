@@ -73,7 +73,7 @@ const configSubmission = (() => {
   }
 
   function localProtocol(feed) {
-    return ['dg07-json-v1-local','pk06-json-v1','r52-json-v1','r52-json-v5'].includes(feed.protocol_version);
+    return ['dg07-json-v1-local','pk06-json-v1','r52-json-v1'].includes(feed.protocol_version);
   }
 
   function instruction(feed, cfg, draft, local) {
@@ -181,7 +181,7 @@ const configSubmission = (() => {
         }
         if (!live() || current !== ticket) return;
         Object.assign(draft,{raw,sha,ready:true,pending:false,
-          message:file.name + ' · ' + (feed.family_id==='PK06' ? cfg.n+' disks · R = '+value : value) + '. File format checked. The local submission helper verifies the mathematical constraints.'});
+          message:file.name + ' · ' + (feed.family_id==='PK06' ? cfg.n+' disks · R = '+value : value) + '. File format checked. The platform verifies the mathematical constraints and reports your score on the PR.'});
       } catch (err) {
         if (!live() || current !== ticket) return;
         Object.assign(draft,{ready:false,pending:false,message:err.message});

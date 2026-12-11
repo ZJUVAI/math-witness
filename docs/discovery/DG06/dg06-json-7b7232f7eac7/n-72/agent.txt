@@ -1,0 +1,12 @@
+Math Witness · DG06 · Few distinct distances · n = 72 · dg06-json-7b7232f7eac7
+Work on this configuration only. Minimize the number of distinct pairwise distances among n planar points, using exact coordinates.
+Submit one UTF-8 construction.json (at most 1 MiB). Minimize the number of distinct pairwise distances among n planar points, using exact coordinates. One JSON object with fields points. Optionally provide both minimal_polynomial and isolating_interval. The underlying mathematical data must encode dict points: n distinct rational pairs. Optionally use a common real number field with integer minimal_polynomial (low coefficient first), isolating_interval:[lo,hi] and rational coefficient lists for each coordinate. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/DG06
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/DG06/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py DG06 n-72 construction.json --version dg06-json-7b7232f7eac7 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

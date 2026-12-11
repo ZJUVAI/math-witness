@@ -1,0 +1,12 @@
+Math Witness · R42 · Square-free grids · n = 53 · r42-json-8560af528aec
+Work on this configuration only. Select as many grid points as possible without forming a square in any orientation.
+Submit one UTF-8 construction.json (at most 1 MiB). Select as many grid points as possible without forming a square in any orientation. One JSON object with exactly one field "construction" containing the array. The underlying mathematical data must encode a flat JSON array of integers encoding a nonempty subset of 1..n without duplicates. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n. Subtract 1 from each returned label to get i.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/R42
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/R42/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py R42 n-53 construction.json --version r42-json-8560af528aec --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

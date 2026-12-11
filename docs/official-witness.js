@@ -14,6 +14,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
   let note = '';
   let keyed = false;
   let showWitness = false;
+  let drawingKind = "family";
   const pad = .07, usable = 1 - 2*pad;
   const pos = (i,count) => count <= 1 ? .5 : pad + usable*i/(count-1);
   const dot = (x,y,c='on',r=.014,k='p'+els.length) => els.push({t:'dot',k,x,y,r,c});
@@ -102,32 +103,84 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
     }));
   }
   function reviewedView() {
-    if (view === 'points_2d') {
-      const points = list('points');
-      if (!Array.isArray(points) || !points.length ||
-          !points.every(point => Array.isArray(point) && point.length === 2 &&
-            point.every(value => Number.isFinite(scalar(value))))) return false;
-      fitPoints(points.map(point => point.map(scalar))).forEach(point => dot(...point));
-      note='Points use the coordinates in the submitted construction. Both axes use the same scale.';
+    const kind = typeof view === 'string' ? view : view?.kind;
+    const fields = {points_2d:'points', path_2d:'points', binary_matrix:'matrix',
+      sign_matrix:'matrix', integer_set:'elements', undirected_graph:'edges',
+      numeric_sequence:'sequence', block_incidence:'blocks'};
+    if (!Object.hasOwn(fields,kind)) return false;
+    const field = view?.field ?? fields[kind];
+    const rows = view?.field === undefined && Array.isArray(witness) ? witness
+      : Object.hasOwn(payload,field) ? payload[field] : null;
+    if (!Array.isArray(rows)) return false;
+
+    // A bounded window keeps an unusually large valid witness usable in the atlas.
+    // A cropped view always describes the window; the objective covers the full witness.
+    const number = value => {
+      if (typeof value==='number') return value;
+      if (typeof value!=='string' || !/^-?\d+(?:\.\d+|\/[1-9]\d*)?$/.test(value)) return NaN;
+      return scalar(value);
+    };
+    const shown = rows.slice(0,512);
+    function windowNote(count) {
+      return count < rows.length ? ' Showing the first '+count+' of '+rows.length+' entries.' : '';
+    }
+    if (kind === 'undirected_graph') {
+      const vertices = witness.n ?? n;
+      if (!Number.isSafeInteger(vertices) || vertices < 1) return false;
+      const count = Math.min(vertices,128);
+      const edges = rows.slice(0,1024);
+      if (!edges.every(pair=>Array.isArray(pair) && pair.length===2 &&
+            pair.every(i=>Number.isSafeInteger(i) && i>=0 && i<vertices) && pair[0]!==pair[1])) return false;
+      const point=i=>[.5+.42*Math.sin(2*Math.PI*i/count),.5-.42*Math.cos(2*Math.PI*i/count)];
+      for (const [a,b] of edges) if (a<count && b<count) seg(point(a),point(b));
+      for (let i=0;i<count;i++) dot(...point(i),'on',.009);
+      note='Vertices follow their labels around the circle. Segments are submitted undirected edges.';
+      if (count<vertices || edges.length<rows.length)
+        note+=' Showing vertices 0–'+(count-1)+' and their edges among the first '+edges.length+' of '+rows.length+' submitted edges.';
       return true;
     }
-    if (view === 'binary_matrix') {
-      const matrix = list('matrix');
-      const width = matrix?.[0]?.length;
-      if (!Array.isArray(matrix) || !width ||
-          !matrix.every(row => Array.isArray(row) && row.length === width && row.every(value => value === 0 || value === 1))) return false;
-      signMatrix(matrix);
-      note='Rows and columns follow the submitted matrix. Blue cells are 1 and dark cells are 0.';
+    if (!shown.length) return false;
+    if (kind === 'points_2d' || kind === 'path_2d') {
+      if (!shown.every(p=>Array.isArray(p) && p.length===2 && p.every(v=>Number.isFinite(number(v))))) return false;
+      const points=fitPoints(shown.map(p=>p.map(number)));
+      if (kind==='path_2d') for (let i=1;i<points.length;i++) seg(points[i-1],points[i]);
+      for (const point of points) dot(...point);
+      note='Both axes use the same scale.'+(kind==='path_2d' ? ' Segments connect consecutive submitted points.' : ' Each dot is a submitted point.')+windowNote(points.length);
       return true;
     }
-    if (view === 'integer_set') {
-      const values = list('elements');
-      if (!Array.isArray(values) || !values.length || !values.every(Number.isSafeInteger)) return false;
-      subsets(values,values.reduce((a,b)=>Math.min(a,b)),values.reduce((a,b)=>Math.max(a,b)));
-      note='Positions on the number line are proportional to the submitted values.';
+    if (kind === 'binary_matrix' || kind === 'sign_matrix') {
+      const matrix=rows.slice(0,64), width=matrix[0]?.length;
+      const low=kind==='binary_matrix' ? 0 : -1;
+      if (!width || !matrix.every(row=>Array.isArray(row) && row.length===width &&
+          row.slice(0,64).every(v=>v===low || v===1))) return false;
+      signMatrix(matrix.map(row=>row.slice(0,64)));
+      note='Rows and columns follow the submitted order. Blue cells are 1 and dark cells are '+low+'.';
+      if (width>64 || rows.length>64) note+=' Showing the top-left '+matrix.length+' × '+Math.min(width,64)+' of '+rows.length+' × '+width+' cells.';
       return true;
     }
-    return false;
+    if (kind==='block_incidence') {
+      const blocks=rows.slice(0,64), cols=Math.min(n,64);
+      if (!blocks.every(block=>Array.isArray(block) && block.every(i=>Number.isSafeInteger(i) && i>=0 && i<n))) return false;
+      incidence(blocks.map(block=>[...new Set(block.filter(i=>i<cols))]),cols);
+      note='Rows are submitted blocks. A blue cell marks membership of the zero-indexed column.';
+      if (n>64 || rows.length>64) note+=' Showing the top-left '+blocks.length+' × '+cols+' of '+rows.length+' × '+n+' positions.';
+      return true;
+    }
+    if (kind==='integer_set') {
+      if (!shown.every(Number.isSafeInteger)) return false;
+      subsets(shown,Math.min(...shown),Math.max(...shown));
+      note='Positions on the number line are proportional to the submitted values.'+windowNote(shown.length);
+      return true;
+    }
+    const values=shown.map(number);
+    if (!values.every(Number.isFinite)) return false;
+    const lo=Math.min(...values), hi=Math.max(...values);
+    const points=values.map((v,i)=>[pos(i,values.length),hi===lo ? .5 : 1-pad-usable*(v-lo)/(hi-lo)]);
+    aspect=2.4;
+    for (let i=1;i<points.length;i++) seg(points[i-1],points[i]);
+    for (const point of points) dot(...point);
+    note='The horizontal axis is the submitted index. Height is the value; adjacent samples are connected.'+windowNote(values.length);
+    return true;
   }
   function dataView() {
     const nodes = [];
@@ -136,7 +189,11 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
       const node = stack.pop();
       const index = nodes.push(node)-1;
       if (node.value && typeof node.value === 'object') {
-        const children = Object.values(node.value).slice(0,48);
+        const children = [];
+        for (const key in node.value) {
+          if (Object.hasOwn(node.value,key)) children.push(node.value[key]);
+          if (children.length===48) break;
+        }
         for (const value of children.reverse()) stack.push({value, parent:index, depth:node.depth+1});
       }
     }
@@ -149,7 +206,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
     });
     nodes.forEach((node,index) => {
       const {value} = node;
-      const color = value && typeof value === 'object' ? 'a' : value < 0 && typeof value === 'number' ? 'hot' : 'on';
+      const color = value && typeof value === 'object' ? 'a' : typeof value === 'number' && value < 0 ? 'hot' : 'on';
       dot(...point(node,index),color,.008+.012*magnitude(value)/maxMagnitude);
     });
     aspect=2.2;
@@ -253,7 +310,8 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
   }
   // These IDs name published mathematical encodings, never example constructions.
   try {
-    switch (id) {
+    // An explicit family contract selects the shared view. Historical families keep their specialized drawings.
+    switch (view == null ? id : null) {
       case 'AC04': case 'AC06': case 'AC11': case 'AC12': case 'AC13': case 'AC14':
       case 'R01': case 'R06': case 'R45': case 'R46': case 'AN02': {
         const xs=list('elements');
@@ -458,7 +516,13 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
       }
       default:
         showWitness = true;
-        if (!reviewedView()) dataView();
+        if (reviewedView()) {
+          drawingKind=typeof view==='string' ? view : view.kind;
+        } else {
+          drawingKind="json_structure";
+          dataView();
+          note=(view ? 'The declared view does not fit this witness. ' : '')+'JSON structure view. '+note;
+        }
     }
   } catch (error) {
     if (error instanceof TypeError || error instanceof RangeError) return null;
@@ -466,6 +530,6 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
   }
   if (!els.length || els.some(el=>Object.values(el).some(v=>typeof v==='number'&&!Number.isFinite(v)))) return null;
   const stage=practice.source==='sol_high' ? 'Official Sol' : practice.source;
-  return {id,n,aspect,direction,objective:{zh:'Open Target Values'},note:{zh:note},
+  return {id,n,aspect,direction,drawingKind,objective:{zh:'Open Target Values'},note:{zh:note},
     frames:[{stage,value:practice.objective,els,keyed,...(showWitness ? {witness} : {})}]};
 }

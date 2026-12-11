@@ -87,6 +87,7 @@ function adaptConfigPilot(raw) {
       if (baseline.kind === 'internal' && !source.url) source.url = manifestUrl;
       return {
         id:cfg.config_id, n:cfg.n, direction:cfg.direction || family.direction,
+        witness_view:family.witness_view,
         title:cfg.title, constraints:cfg.constraints || family.constraints,
         json_spec:cfg.json_spec || family.json_spec || (family.family_id === 'PK06' ?
           'R It’s the outer circle radius; centers By Radius 1 Present n Give in turn [x,y].Value Use JSON Integer or fraction string (e.g., "17/4").The outer circle is centered on the original, and there’s no overlap between the discs.' : family.family_id==='R52' ? 'signs Give n One ±1 Integer number, where it happens floor(n/3) One +1.Quantification of squares based on the number of non-zero cycle differentials, as small as possible.' : ''),
@@ -286,7 +287,7 @@ function configPilotScene(row, config) {
     }
     const scene = officialConstruction(row.family_id,
       {public_n:config.n, objective:record.objective, witness:record.witness, source:record.id,unit_edges:record.unit_edges},
-      config.direction,row.witness_view,sharedRadius);
+      config.direction,config.witness_view ?? row.witness_view,sharedRadius);
     if (!scene) continue;
     first ??= scene;
     const frame = {...scene.frames[0],configuration_frame:true,
