@@ -100,7 +100,16 @@ async function loadAtlasSnapshot() {
     if (snapshot.config_pilot) Object.assign(snapshot,configAtlasFeeds(snapshot.config_pilot));
     return snapshot;
   }
-  const snapshot = await atlasJSON(document.body.dataset.snapshot);
+  let snapshot;
+  try {
+    snapshot = await atlasJSON(document.body.dataset.snapshot);
+  } catch {
+    snapshot = await atlasJSON(document.body.dataset.snapshot);
+  }
+  if (document.body.dataset.configPilot && snapshot.data_kind !== 'ui_fixture') {
+    snapshot.loadingScores = true;
+    return snapshot;
+  }
   if (snapshot.data_kind !== 'ui_fixture' && document.body.dataset.official) {
     try { snapshot.official_feed = checkOfficialFeed(await atlasJSON(document.body.dataset.official)); }
     catch (error) { console.warn('Official data are not available for the time being',error); }
@@ -164,7 +173,7 @@ function publicAtlas(pilot, scoreInk) {
     const config = pilot.config_feeds?.[id] || (configs?.family_id === id ? configs : null);
     const configBest = config && configPilotStanding(config,'community')[0];
     const history = Boolean(configs && !config);
-    const best = configs ? config ? configBest?.total ?? null : null : family.author_leaderboard[0]?.score ?? null;
+    const best = pilot.loadingScores ? null : configs ? config ? configBest?.total ?? null : null : family.author_leaderboard[0]?.score ?? null;
     const areaZh = row.area_name || row.area;
     if (!areas.has(row.area)) areas.set(row.area,{key:row.area,zh:areaZh,en:row.area_en||row.area,count:0});
     areas.get(row.area).count++;

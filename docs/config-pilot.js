@@ -9,8 +9,8 @@ function configBaseLabel(cfg) {
 function checkConfigPilot(feed) {
   const text = value => typeof value === 'string' && value.trim().length > 0;
   const https = value => typeof value === 'string' && /^https:\/\/[^\s]+$/i.test(value);
-  const witness = record => typeof record?.objective === 'string' &&
-    /^-?\d+(?:\/\d+|\.\d+)?$/.test(record.objective) && record.witness != null &&
+  const witness = (record, geometry) => typeof record?.objective === 'string' &&
+    /^-?\d+(?:\/\d+|\.\d+)?$/.test(record.objective) && (record.witness != null || /^[a-f0-9]{64}$/.test(geometry)) &&
     (record.witness_json === undefined || typeof record.witness_json === 'string');
   const configs = feed?.configurations;
   if (feed?.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(feed.revision) ||
@@ -22,7 +22,7 @@ function checkConfigPilot(feed) {
         cfg.n <= (configs[index-1]?.n ?? 0) || !['max','min'].includes(cfg.direction) ||
         !https(cfg.submission_url) || !text(cfg.base?.version) ||
         !['academic','internal','public_reference','cross_size_transfer','historical_same_size'].includes(cfg.base.kind) || !text(cfg.base.source?.label) ||
-        !witness(cfg.base) || !Array.isArray(cfg.submissions)) throw Error('Profile-by-Segregation or Base Invalid');
+        !witness(cfg.base, cfg.geometry) || !Array.isArray(cfg.submissions)) throw Error('Profile-by-Segregation or Base Invalid');
     if (cfg.base.kind === 'cross_size_transfer' && (!Number.isSafeInteger(cfg.base.source_n) ||
         cfg.base.source_n <= 0 || cfg.base.source_n === cfg.n || cfg.base.record_status !== 'not_same_size_record')) {
       throw Error('Lack of sources for cross-scale migration');
@@ -42,7 +42,7 @@ function checkConfigPilot(feed) {
           !['community','model'].includes(record.kind) || !text(record.author_id) ||
           !text(record.author_name) || !Number.isFinite(record.score) || record.score < 0 ||
           record.score > 100 || typeof record.replication !== 'boolean' ||
-          (record.replication && record.score !== 50) || !witness(record))) {
+          (record.replication && record.score !== 50) || !witness(record, cfg.geometry))) {
         throw Error('Grade-by-step accomplishment and Base Version is inconsistent');
       }
     }
@@ -50,17 +50,17 @@ function checkConfigPilot(feed) {
   return feed;
 }
 
-function configAtlasFeeds(raw, selected) {
+function configAtlasFeeds(raw, selected, indexed = false) {
   const families = Object.fromEntries(Object.entries(raw?.families || {}).map(([id,family]) => {
     if (id !== family.family_id) throw Error('The pilot group not always marked');
-    return [id,adaptConfigPilot({...raw,families:{[id]:family}})];
+    return [id,adaptConfigPilot({...raw,families:{[id]:family}}, indexed)];
   }));
   const active = families[selected] || families.PK06 || Object.values(families)[0];
   if (!active) throw Error('Missing slotting groups');
   return {config_feeds:families,config_feed:active};
 }
 
-function adaptConfigPilot(raw) {
+function adaptConfigPilot(raw, indexed = false) {
   const families = Object.values(raw?.families || {});
   if (raw?.schema_version !== 'math-witness/config-json/v1' || families.length !== 1) {
     throw Error('The pilot needs an exact theme group');
@@ -86,6 +86,7 @@ function adaptConfigPilot(raw) {
       const source = normalizeSource(baseline.source);
       if (baseline.kind === 'internal' && !source.url) source.url = manifestUrl;
       return {
+        geometry:indexed ? cfg.geometry_sha256 : undefined,
         id:cfg.config_id, n:cfg.n, direction:cfg.direction || family.direction,
         witness_view:family.witness_view,
         title:cfg.title, constraints:cfg.constraints || family.constraints,

@@ -183,10 +183,11 @@ function tourOrder(ids) {
   return [...new Set([...(eligible.has(active) ? [active] : []), ...featured, ...ids.filter(id => F[id]), ...ids])];
 }
 function openForSubmission(it) {
+  if (pilot.loadingScores) return false;
   if (!pilot.config_feed) return Boolean(it.row.submission_url);
   return Boolean(it.config && it.config.data_kind !== 'evaluation');
 }
-function submissionStatus(it) { return it.config?.data_kind === 'evaluation' ? 'Official evaluation' : it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
+function submissionStatus(it) { if (pilot.loadingScores) return 'Loading verified results'; return it.config?.data_kind === 'evaluation' ? 'Official evaluation' : it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
 function animationStatus(it) {
   const frames = F[it.id]?.frames;
   if (!frames?.length) return 'Awaiting visualization';
@@ -503,7 +504,7 @@ document.addEventListener('atlas-filter', event => {
 function renderAtlasStats() {
   $('n-fam').textContent = items.length;
   $('n-areas').textContent = D.areas.length;
-  const stats = pilot.config_feed ? [[items.filter(openForSubmission).length,'Families open for submissions'],[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length*5,'Public configurations']]
+  const stats = pilot.loadingScores ? [] : pilot.config_feed ? [[items.filter(openForSubmission).length,'Families open for submissions'],[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length*5,'Public configurations']]
     : [[items.filter(it => F[it.id]).length,'A question group has been publicly constructed'], [items.filter(openForSubmission).length,'Families accepting submissions']];
   $('stats').innerHTML = [[items.length,'Problem families'], [D.areas.length,'Mathematical fields'], ...stats]
     .map(([value, label]) => `<div><dt>${value}</dt><dd>${label}</dd></div>`).join('');
@@ -566,6 +567,10 @@ function conditionText(row) {
 }
 
 function renderBoard() {
+  if (pilot.loadingScores) {
+    $('lb-scope-note').textContent = 'Loading verified model results…';
+    return;
+  }
   if (pilot.config_feed) return renderConfigModelBoard();
   const rows = modelGroups.get(modelGroup) || [];
   const keys = [...modelGroups.keys()];
@@ -621,6 +626,11 @@ function programDetails(result) {
 }
 
 function renderAuthors(id) {
+  if (pilot.loadingScores) {
+    $('author-family').closest('label').hidden = true;
+    $('author-board').textContent = 'Loading verified community results…';
+    return;
+  }
   if (pilot.config_feed) return renderConfigAuthorBoard();
   const item = items.find(it => it.id === id) || items[0];
   if (!item) {
@@ -947,7 +957,7 @@ renderRegions();
 
 /* ---------------- 4. centered detail modal ---------------- */
 const modal = $('modal');
-let modalItem, mPlay, returnEl, stageObserver;
+let modalItem, mPlay, returnEl, stageObserver, pendingSelection;
 let mRaf = 0, stageSize = null;
 
 function download(it, ext) {
@@ -965,6 +975,17 @@ function openModal(id, from, selection) {
   if (!it || modal.open) return;
   returnEl = from || document.activeElement;
   selectFamily(id);
+  if (pilot.loadingScores) {
+    modalItem = it;
+    pendingSelection = selection || {};
+    $('m-in').innerHTML = `<header class="m-head"><div><span class="tile-id">${esc(it.id)}</span>
+      <h2 id="m-title">${esc(it.zh)}</h2><p>${esc(it.briefZh)}</p></div>
+      <button class="close" data-close type="button" aria-label="Close">×</button></header>
+      <div class="m-body" role="status">Loading verified constructions and scores…</div>`;
+    modal.showModal();
+    modalOpen = true;
+    return;
+  }
   renderFamilyCard(it,selection);
 }
 
@@ -978,7 +999,11 @@ function refreshOpenModal() {
   if (!modal.open) return;
   const next = byId.get(modalItem.id);
   if (!next) { closeModal(); return; }
-  if (configModal) {
+  if (pendingSelection && !pilot.loadingScores) {
+    if (next.config) selectFamily(next.id);
+    renderFamilyCard(next,pendingSelection);
+    pendingSelection = null;
+  } else if (configModal) {
     renderFamilyCard(next,{configId:configModal.cfg.id,entryId:configModal.entryId,playing:configModal.playing,
       firstBeat:configModal.firstBeat, playlist:configModal.scene?.frames.map(frame=>frame.resultId),
       gather:configModal.gather,
@@ -991,7 +1016,7 @@ motionPreference.addEventListener('change', () => {
   if (modal.open && configModal) chooseConfigEntry(configModal.entryId,configModal.playing);
 });
 modal.addEventListener('close', () => {
-  modalOpen = false; configModal = null; resetModalPlayer();
+  modalOpen = false; configModal = null; pendingSelection = null; resetModalPlayer();
   $('m-in').replaceChildren();
   const catalog = $(returnEl?.classList.contains('table-topic') ? 'catalog-table' : 'regions');
   const source = returnEl?.isConnected ? returnEl : [...catalog.querySelectorAll('button[data-id]')].find(b=>b.dataset.id===modalItem.id);
@@ -1009,6 +1034,7 @@ modal.addEventListener('click', e => {
 
 function renderOfficialResults() {
   const host = $('official-results');
+  if (pilot.loadingScores) return;
   if (pilot.config_feed) { host.dataset.revision=pilot.config_feed.revision; return; }
   const measured = items.filter(it=>it.official?.model);
   const expanded = host.querySelector('details')?.open || false;
@@ -1040,9 +1066,16 @@ function applyAtlasRevision(update) {
   const focused = zoom.target ? zoom.id : null;
   const pinnedFrame = focused && zoom.play.pinned != null ? zoom.seq[zoom.play.pinned] : null;
   const authorFamily = $('author-family').value;
+  const firstScores = pilot.loadingScores && update.config_feed;
   Object.assign(pilot,update);
-  if (typeof agentPicker !== "undefined") agentPicker.refresh();
   D = next; F = next.frames; items = sortedItems(next);
+  if (firstScores) {
+    $('data-notice').hidden = true;
+    $('author-family').innerHTML = items.filter(it=>it.config).map(it=>`<option value="${esc(it.id)}">${esc(it.id+' · '+it.zh)}</option>`).join('');
+    configPilotCopy();
+    if (typeof agentPicker !== 'undefined') agentPicker.mount(pilot);
+  }
+  if (typeof agentPicker !== "undefined") agentPicker.refresh();
   byId = new Map(items.map(it=>[it.id,it]));
   configureModelGroups();
   renderBoard();
@@ -1060,28 +1093,51 @@ function applyAtlasRevision(update) {
   }
   refreshOpenModal();
 }
-const configRoute = document.body.dataset.configPilot;
+const scoreIndex = window.crypto?.subtle && document.body.dataset.scoreIndex;
+const configRoute = scoreIndex || document.body.dataset.configPilot;
 if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || document.body.dataset.official)) {
   let checking = false;
+  function showLoadStatus(message) {
+    const notice = $('data-notice');
+    notice.hidden = false;
+    notice.textContent = message;
+  }
+  if (pilot.loadingScores) {
+    showLoadStatus('Browse the atlas while verified scores load.');
+    if (document.body.dataset.official) {
+      atlasJSON(document.body.dataset.official).then(checkOfficialFeed).then(official_feed=>{
+        if (pilot.loadingScores) pilot.official_feed = official_feed;
+        else applyAtlasRevision({official_feed});
+      }).catch(error=>console.warn('Historical examples unavailable',error));
+    }
+  }
   const refresh = async () => {
     if (checking || document.hidden) return;
     checking = true;
     try {
       if (configRoute) {
-        const update=configAtlasFeeds(await atlasJSON(configRoute),pilot.config_feed.family_id);
+        if (scoreIndex && pilot.config_feed) {
+          const version = await atlasJSON(new URL('revision.json', new URL(scoreIndex, document.baseURI)));
+          if (version.revision === pilot.config_feed.revision) return;
+        }
+        const update=configAtlasFeeds(await atlasJSON(configRoute),pilot.config_feed?.family_id,Boolean(scoreIndex));
         const {config_feed}=update;
-        if (pilot.config_feed.revision !== config_feed.revision) {
-          const configId=pilot.config_feed.configurations[configBoardIndex]?.id;
+        if (pilot.config_feed?.revision !== config_feed.revision) {
+          const configId=pilot.config_feed?.configurations[configBoardIndex]?.id;
           configBoardIndex=Math.max(0,config_feed.configurations.findIndex(cfg=>cfg.id===configId));
-          applyAtlasRevision(update);
+          applyAtlasRevision({...update,loadingScores:false});
         }
       } else {
         const official_feed=checkOfficialFeed(await atlasJSON(document.body.dataset.official));
         if (pilot.official_feed?.revision !== official_feed.revision) applyAtlasRevision({official_feed});
       }
-    } catch (error) { console.warn('Keep previous complete version of data',error); }
+    } catch (error) {
+      if (pilot.loadingScores) showLoadStatus('Verified scores could not load. Retrying automatically. You can still browse the atlas.');
+      console.warn('Keep previous complete version of data',error);
+    }
     finally { checking = false; }
   };
+  if (pilot.loadingScores) refresh();
   window.setInterval(refresh,15000);
   document.addEventListener('visibilitychange', refresh);
 }
@@ -1294,6 +1350,42 @@ function practicePanels(item,cfg) {
     <p class="cfg-empty">No verified per-size competition standings have been published.</p></section>`;
 }
 
+const geometryRequests = new WeakMap();
+async function fetchGeometry(cfg) {
+  const digest = cfg.geometry;
+  const url = new URL(digest + '.json', new URL(scoreIndex,document.baseURI));
+  const response = await fetch(url, {cache:'force-cache'});
+  if (!response.ok) throw Error('Geometry request failed');
+  const bytes = await response.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256',bytes);
+  const actual = Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+  if (actual !== digest) throw Error('Geometry checksum mismatch');
+  const values = JSON.parse(new TextDecoder().decode(bytes));
+  const pairs = [['base',cfg.base], ...configPilotEntries(cfg).map(r=>[r.id,r])];
+  for (const [id] of pairs) if (!values[id]?.construction) throw Error('Missing construction');
+  for (const [id,r] of pairs) {
+    const data = values[id];
+    r.witness = data.construction;
+    r.witness_json = data.construction_json;
+    r.unit_edges = data.unit_edges;
+  }
+  delete cfg.geometry;
+}
+async function loadCardGeometry(item,cfg) {
+  const status = modal.querySelector('[data-geometry-status]');
+  if (!geometryRequests.has(cfg)) geometryRequests.set(cfg,fetchGeometry(cfg).finally(()=>geometryRequests.delete(cfg)));
+  try {
+    await geometryRequests.get(cfg);
+    if (status?.isConnected && modal.open && configModal?.cfg === cfg)
+      renderFamilyCard(item,{configId:cfg.id,entryId:configModal.entryId,scroll:modal.querySelector('.m-body').scrollTop,focus:document.activeElement});
+  } catch {
+    if (!status?.isConnected) return;
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.className = 'btn'; retry.textContent = 'Retry construction';
+    retry.onclick = ()=>{status.textContent='Loading this construction…';loadCardGeometry(item,cfg);};
+    status.replaceChildren(retry);
+  }
+}
 function renderFamilyCard(item, saved) {
   resetModalPlayer();
   modalItem=item;
@@ -1302,7 +1394,7 @@ function renderFamilyCard(item, saved) {
   const cfg=sizes.find(candidate=>candidate.id===saved?.configId) || sizes[0] || {id:'unpublished',n:null,direction:item.direction,examples:[]};
   const examples=cfg.examples || [];
   const practiceScene=examples.length ? {frames:examples.slice(0,5),byRecord:new Map(examples.map(f=>[f.resultId,f]))} : null;
-  const scene=feed ? configPilotScene(item.row,cfg) : practiceScene;
+  const scene=feed ? (cfg.geometry ? null : configPilotScene(item.row,cfg)) : practiceScene;
   const firstId=feed ? 'base' : examples[0]?.resultId;
   const retainedDetails = saved?.playing !== undefined && configModal?.cfg.id === cfg.id
     ? [...modal.querySelectorAll('details[id][open]')].map(detail=>detail.id) : [];
@@ -1338,7 +1430,7 @@ function renderFamilyCard(item, saved) {
     <div class="m-body cfg-body study-body"><div class="cfg-study">
         <div class="study-stage-title"><h3>Construction</h3><span>${measure} ${item.direction==='min'?'↓':'↑'}</span></div>
         <figure class="cfg-figure"><div class="stage cfg-stage">
-          ${scene ? '<canvas id="cfg-canvas" role="img"></canvas>' : '<div class="stage-empty">No geometric view available</div>'}
+          ${scene ? '<canvas id="cfg-canvas" role="img"></canvas>' : (cfg.geometry ? '<div class="stage-empty" data-geometry-status role="status">Loading this construction…</div>' : '<div class="stage-empty">No geometric view available</div>')}
           <span id="cfg-origin" class="cfg-origin"></span>
           ${scene ? `<div class="cfg-stage-tools"><div class="cfg-stage-actions">
               <button type="button" data-cfg-play>Pause</button>
@@ -1361,7 +1453,7 @@ function renderFamilyCard(item, saved) {
     </div>`;
   if (!modal.open) modal.showModal();
   modalOpen=true;
-  if ($('cfg-submit')) mountConfigSubmission($('cfg-submit'),feed,cfg);
+  if ($('cfg-submit') && !cfg.geometry) mountConfigSubmission($('cfg-submit'),feed,cfg);
   for (const id of retainedDetails) {
     const detail=$(id);
     if (detail && modal.contains(detail)) detail.open=true;
@@ -1388,6 +1480,7 @@ function renderFamilyCard(item, saved) {
     stageSize=fitCanvas(canvas);
   }
   initConfigStage(saved);
+  if (cfg.geometry) loadCardGeometry(item,cfg);
   if (saved?.scroll) $('m-in').querySelector('.m-body').scrollTop=saved.scroll;
   if (saved?.focus && !modal.querySelector('[data-cfg-submission] dialog[open]')) {
     const focus=saved.focus;
@@ -1643,7 +1736,7 @@ function handleConfigModalClick(target) {
   else if (target.closest('[data-cfg-replay]')) replayConfigEntry();
 }
 
-if (pilot.config_feed) {
+if (pilot.config_feed || pilot.loadingScores) {
   for (const host of [$('board'),$('authors')]) host.addEventListener('click',event=>{
     const button=event.target.closest('[data-open-config]');
     if (button) openModal(pilot.config_feed.family_id,button,
