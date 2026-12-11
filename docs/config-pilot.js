@@ -247,9 +247,7 @@ function configShowcaseStandings(config) {
 function configPilotScene(row, config) {
   const base = {...config.base, id:'base', author_name:'Base'};
   const all = configPilotEntries(config);
-  const showcase = ['PK06','DG07'].includes(row.family_id);
-  const winners = (showcase ? configShowcaseStandings(config) :
-    configCommunityPlaces(config,all.filter(r=>r.kind==='community'))).map(p=>p.record);
+  const winners = configShowcaseStandings(config).map(place=>place.record);
   const automaticIds = new Set(winners.map(r=>r.id));
   const candidates = winners.map(record => ({
     record, fraction:configObjectiveFraction(record.objective)

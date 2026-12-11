@@ -559,7 +559,7 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
 
 @media (max-width: 660px) { .tools { min-width: 0; max-width: 100%; } .tools .tabs { flex-wrap: wrap; max-width: 100%; } .tools label { max-width: 100%; } .tools select { min-width: 0; max-width: 100%; } }
 
-/* The size selector governs both columns of the PK06 study sheet. */
+/* Every family uses one size selector for both columns of the study sheet. */
 .study-head .study-brief { margin:4px 0 8px; color:var(--ink2); font-size:15px }
 .cfg-head + .study-options { display:flex; align-items:center; gap:15px; padding:4px 0 18px }
 .study-options > span { color:var(--ink2); font-size:13px }
@@ -587,8 +587,10 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
 .study-formula summary { width:fit-content; cursor:pointer }
 .study-formula section { padding-top:9px }
 .study-formula h3 { display:none }
-.practice-body { grid-template-columns:minmax(0,1fr) }
-.practice-body .stage { max-height:35vh }
+.practice-select{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--ink2);font-size:14px}
+.practice-select select{max-width:100%}
+.study-options .cfg-empty{font:14px var(--sans);white-space:nowrap}
+.study-options .tabs:has(.cfg-empty){display:block}
 @media (max-width: 760px) {
   .m-body.study-body { grid-template-columns:minmax(0,1fr) }
   .cfg-head + .study-options { display:block; padding:0 0 12px }

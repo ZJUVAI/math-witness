@@ -4,7 +4,6 @@ const pilot = await loadAtlasSnapshot();
 const sortedItems = atlas => atlas.items.slice().sort((a,b) => a.id.localeCompare(b.id,'en',{numeric:true}));
 let D = publicAtlas(pilot, bandLight), F = D.frames;
 let items = sortedItems(D), byId = new Map(items.map(it=>[it.id,it]));
-const METHODS = {G: 'Randomized greedy', L: 'Local search', S: 'Structured construction', M: 'Multi-start search'};
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let reduced = motionPreference.matches;
 motionPreference.addEventListener('change', event => { reduced = event.matches; });
@@ -140,7 +139,7 @@ function player(seq) {
     get first() { return group[0]; },
     get pinned() { return fixed; },
     restart(mode = 'recorded', firstBeat = 0) {
-      const requested = mode === 'current' ? current : mode === 'recorded' ? recorded : atlas;
+      const requested = mode === 'examples' ? indices : mode === 'current' ? current : mode === 'recorded' ? recorded : atlas;
       useGroup(requested.length ? requested : atlas);
       start = mode === 'recorded' ? performance.now() : atlasPlaybackStart + firstBeat*FRAME_INTERVAL_MS;
       fixed = null;
@@ -934,207 +933,8 @@ renderRegions();
 
 /* ---------------- 4. centered detail modal ---------------- */
 const modal = $('modal');
-const officialOption = 'official-snapshot';
-let revealStarted = null;
-let modalItem, modalProgram, modalTier, mPlay, returnEl, stageObserver;
-let mRaf = 0, stageSize = null, shownStage = -1, stageSelection = 'current';
-const playingStage = () => ['current','atlas','recorded'].includes(stageSelection);
-
-function modalLink(url, label) {
-  if (!url || !/^https:\/\//i.test(url)) return '';
-  return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
-}
-
-function programLabel(r) {
-  return programName(r) + ' · ' + authorName(r) + officialMark(r);
-}
-
-function miniBars(tiers) {
-  return `<span class="mini">${tiers.map(tier => {
-    const value = Math.max(0, Math.min(100, tier.score));
-    const top = Math.min(50, 100 - value);
-    return `<i title="Size ${esc(tier.tier)} · ${fmt(tier.score)}"><b style="top:${top}%;height:${Math.max(1.5, Math.abs(value-50))}%;--c:${band(value)}"></b></i>`;
-  }).join('')}</span>`;
-}
-
-function officialFrame(frame) { return frame.official_verified === true || frame.official === true; }
-
-function winningFrameIndex(winners) {
-  return mPlay?.seq.findIndex(frame => frame.reference_current && winners.includes(frame.method || frame.stage)) ?? -1;
-}
-
-function modalRecord() {
-  return modalProgram === officialOption ? modalItem.official?.model : modalItem.family.results[modalProgram];
-}
-
-function modalProgramInfo() {
-  const r = modalRecord();
-  if (!r) return '<p class="board-note">No evaluated program for this family yet.</p>';
-  const official = modalProgram === officialOption;
-  const generation = {historical:'Historical program', current:'Current round of procedures', rerun:'Rerun Program', expansion:'Extension Program'}[r.generation];
-  const stateLabel = official ? ['Official Sol','Official evaluation',generation].filter(Boolean).join(' · ')
-    : r.review_state === 'accepted' ? 'Received' : 'Assessment pending receipt';
-  const links = [modalLink(r.pr_url, 'Inspect PR #' + r.pr_number),
-    modalLink(r.code_url, 'Submit ' + (r.head_sha || '').slice(0, 9))].filter(Boolean);
-  const tiers = r.tiers || [];
-  const metrics = ['wins', 'draws', 'losses'];
-  const wdl = r.wdl ?? (tiers.length && tiers.every(t=>metrics.every(key=>Number.isFinite(t[key])))
-    ? metrics.map(key=>tiers.reduce((sum,t)=>sum+t[key],0)) : null);
-  const scores = tiers.map(t => `Size ${esc(t.tier)} ${fmt(t.score)}`).join('　');
-  return `<p class="board-note">${stateLabel}　${links.join(' · ')}</p>
-    <table class="board"><thead><tr><th>Five-size mean</th><th>Score distribution</th><th>Wins · ties · losses</th></tr></thead>
-    <tbody><tr><td class="sc" style="color:${band(r.score)}">${fmt(r.score)}</td><td>${miniBars(tiers)}</td><td class="w">${wdl?.map(esc).join('－') ?? '—'}</td></tr></tbody></table>
-    <p class="board-note">${scores}</p>`;
-}
-
-function updateTier(chooseWinner) {
-  const it = modalItem;
-  const baseline = it.family.baselines?.tiers?.find(t => t.tier === modalTier);
-  const r = modalRecord()?.tiers?.find(t => t.tier === modalTier);
-  const winners = baseline?.winners || [];
-  const stats = r ? `Normalized score for this size: <b>${fmt(r.score)}</b> points, ${esc(r.wins)} wins ${esc(r.draws)} ties ${esc(r.losses)} losses.` : 'No verified result for this size yet.';
-  const names = winners.map(k => `${esc(k)} · ${esc(METHODS[k] || k)}`).join('、');
-  $('ref-box').innerHTML = `<p class="ref-foot">${stats}</p><p class="ref-foot">Best baseline method　<b>${names || 'No record available'}</b></p>
-    <p class="board-note">Each baseline method runs three times. The best method median sets the reference. A tie with that reference earns 50 points.</p>`;
-  for (const b of $('ref-tabs').children) {
-    const active = Number(b.dataset.tier) === modalTier;
-    b.classList.toggle('on', active);
-    b.setAttribute('aria-pressed', String(active));
-  }
-  if (!chooseWinner) return;
-  stageSelection = 'winner';
-  const winnerIndex = winningFrameIndex(winners);
-  if (winnerIndex >= 0) {
-    pinStage(winnerIndex);
-    return;
-  }
-  if (winners.length) {
-    $('ref-box').insertAdjacentHTML('beforeend','<p class="board-note">No verified public architecture for this version of the winning file.</p>');
-  }
-  if (mPlay) {
-    const programIndex = modalProgram === officialOption ? mPlay.seq.findIndex(officialFrame)
-      : mPlay.seq.findIndex(frame=>modalProgram != null && frame.resultId === modalProgram);
-    pinStage(programIndex >= 0 ? programIndex : Math.max(0, shownStage));
-  }
-}
-
-function displayStage(now = performance.now()) {
-  cancelAnimationFrame(mRaf);
-  if (!modal.open || !stageSize) return;
-  const c = stageSize;
-  c.ctx.clearRect(0, 0, c.w, c.h);
-  if (!mPlay) {
-    drawGhost(c.ctx,c.w,c.h,modalItem.id,now);
-    if (!reduced) mRaf = requestAnimationFrame(displayStage);
-    return;
-  }
-  const fam = F[modalItem.id], p = mPlay.at(now);
-  for (const s of BG.slice(0, 90)) {
-    c.ctx.fillStyle = 'rgba(222,232,255,.35)';
-    c.ctx.beginPath(); c.ctx.arc(s.x*c.w, s.y*c.h, s.r*.8, 0, 2*Math.PI); c.ctx.fill();
-  }
-  const frame = mPlay.seq[p.shown];
-  const box = boxIn(frame.aspect || fam.aspect, 24, 20, c.w-48, c.h-40);
-  const progress = reduced || revealStarted === null ? 1 : Math.min(1,(now-revealStarted)/950);
-  if (progress < 1) {
-    const count = Math.max(1,frame.els.length);
-    frame.els.forEach((element,i) => drawEl(c.ctx,element,box,
-      Math.max(0,Math.min(1,3*progress-2*i/count)),1.1));
-  } else {
-    revealStarted = null;
-    drawPlayback(c.ctx,mPlay.seq,p,box,1,1.1,now);
-  }
-  if (shownStage !== p.shown) {
-    shownStage = p.shown;
-    $('m-val').textContent = frame.value;
-    $('m-stages').querySelector('[data-redraw]').hidden = Boolean(frame.recorded);
-    const official = officialFrame(frame);
-    const n = frame.public_n ?? (official ? modalItem.official?.practice?.public_n : null) ?? fam.n;
-    $('m-practice-scale').textContent = (frame.objective_label || fam.objective.zh) + ' · Public example n = ' + n + ' · ';
-    const note = frame.note?.zh || frame.note || fam.note.zh;
-    $('m-practice-note').textContent = note;
-    const data = $('m-witness-data');
-    data.hidden = frame.witness === undefined;
-    if (data.hidden || data.open) fillWitnessData(data);
-    $('m-canvas').setAttribute('aria-label',note);
-    $('m-frame-name').textContent = STAGE_NAME(frame.stage);
-    $('m-practice-origin').textContent = modalItem.history ? 'Practice · n = '+n : official ? 'Official Sol · Verified construction'
-      : frame.resultId ? 'The program for contributing to the paper. Public finality' : frame.recorded ? 'Public practice records'
-      : frame.archived ? 'Bases for archiving • Public finality' : 'Baseline • Open finality';
-    for (const b of $('m-stages').querySelectorAll('[data-st]')) {
-      const active = Number(b.dataset.st) === shownStage;
-      b.classList.toggle('on', active);
-      b.setAttribute('aria-pressed', String(active));
-    }
-  }
-  if ((playingStage() || revealStarted !== null) && !reduced) mRaf = requestAnimationFrame(displayStage);
-}
-
-function fillWitnessData(details) {
-  const witness = mPlay?.seq[shownStage]?.witness;
-  details.querySelector('pre').textContent =
-    details.open && witness !== undefined ? JSON.stringify(witness, null, 2) : '';
-}
-
-function updatePlaybackButtons() {
-  for (const button of modal.querySelectorAll('[data-play-mode]')) {
-    const active = button.dataset.playMode === stageSelection;
-    button.hidden = reduced;
-    button.textContent = active ? button.dataset.pauseLabel : button.dataset.playLabel;
-  }
-}
-
-function startStage(mode) {
-  stageSelection = mode;
-  revealStarted = null;
-  mPlay.restart(mode);
-  updatePlaybackButtons();
-  displayStage();
-}
-
-function pinStage(index) {
-  revealStarted = reduced || mPlay.seq[index].recorded ? null : performance.now();
-  mPlay.pin(index);
-  updatePlaybackButtons();
-  displayStage();
-}
-
-function selectModalProgram(resultId, pin = true) {
-  modalProgram = resultId;
-  stageSelection = 'program';
-  $('m-program-info').innerHTML = modalProgramInfo();
-  updateTier(false);
-  if (!mPlay || !pin) return;
-  const index = resultId === officialOption
-    ? mPlay.seq.findIndex(officialFrame)
-    : resultId == null ? -1 : mPlay.seq.findIndex(frame => frame.resultId === resultId);
-  if (index >= 0) pinStage(index);
-  else {
-    const winners = modalItem.family.baselines?.tiers?.find(t => t.tier === modalTier)?.winners || [];
-    const fallback = winningFrameIndex(winners);
-    pinStage(Math.max(0, fallback));
-  }
-}
-
-function modalStage(fam) {
-  if (!fam) return '<div class="stage"><canvas id="m-canvas" aria-hidden="true"></canvas><div class="stage-empty">No verified animation available yet.</div></div>';
-  const stages = order(fam).map((f, i) =>
-    `<button type="button" data-st="${i}">${modalItem.history ? 'n = '+esc(f.public_n ?? fam.n)+' · ' : ''}${esc(STAGE_NAME(f.stage))} ${esc(f.value)}</button>`).join('');
-  const playButton = (mode,play,pause) => `<button type="button" data-play-mode="${mode}" data-play-label="${play}" data-pause-label="${pause}"${mode === 'recorded' ? ' data-replay' : ''}>${play}</button>`;
-  const current = fam.frames.some(f => f.official || f.reference_current);
-  const archive = fam.frames.some(f => f.archived);
-  const controls = [];
-  if (current) controls.push(playButton('current','Play current examples','Pause current examples'));
-  if (archive) controls.push(playButton('atlas','Play archived examples','Pause archived examples'));
-  if (!current && !archive) controls.push(playButton('atlas','Construction carousel','Time out for rebuff'));
-  if (modalItem.family.practice_example?.frames?.length) controls.push(playButton('recorded','Play Practice Record','Pause Playback'));
-  const pending = modalItem.official?.model && !fam.frames.some(officialFrame)
-    ? '<p class="board-note">Official Sol No verified animation available yet..</p>' : '';
-  return `${pending}<div class="stage"><canvas id="m-canvas" role="img" aria-label="${esc(fam.note.zh)}"></canvas></div>
-    <div class="stage-read"><div><span class="fr-v" id="m-val"></span><span class="fr-o"><span id="m-practice-scale"></span><span id="m-frame-name"></span></span></div></div>
-    <div class="stage-pills m-stage-pills" id="m-stages">${controls.join('')}<button type="button" data-redraw>Replay construction</button>${stages}</div><p id="m-practice-note" class="note">${esc(fam.note.zh)}</p>
-    <details class="spec" id="m-witness-data" hidden><summary>Open construction of raw data</summary><pre></pre></details>`;
-}
+let modalItem, mPlay, returnEl, stageObserver;
+let mRaf = 0, stageSize = null;
 
 function download(it, ext) {
   const body = ext === 'py' ? `# ${it.id} | ${it.en}\n# ${it.briefZh}\n# ${it.row.submission_url}\n\ndef fun(n, time_budget_s, seed):\n    raise NotImplementedError("Return the construction.")\n`
@@ -1151,86 +951,11 @@ function openModal(id, from, selection) {
   if (!it || modal.open) return;
   returnEl = from || document.activeElement;
   selectFamily(id);
-  if (it.config) renderConfigModal(it,selection);
-  else renderModal(it);
-}
-
-function renderModal(it, saved) {
-  const id = it.id;
-  modalItem = it;
-  modalTier = saved?.tier <= it.row.tier_count ? saved.tier : 1;
-  shownStage = -1;
-  const fam = F[id], records = Object.values(it.family.results);
-  const official = it.official?.model;
-  const open = openForSubmission(it);
-  modalProgram = official ? officialOption : it.family.author_leaderboard?.[0]?.best_result_id || records[0]?.result_id;
-  if (saved && (saved.program === officialOption ? official : it.family.results[saved.program])) {
-    modalProgram = saved.program;
-  }
-  const marker = proofLabel(it);
-  const headlineScore = official?.score ?? it.score;
-  const score = headlineScore == null ? '<b style="color:var(--ink3)">—</b><span>No results yet</span>'
-    : `<b style="color:${band(headlineScore)}">${fmt(headlineScore)}</b><span>${official ? 'Official Sol' : 'Received Best'} · Five-size mean</span>`;
-  const choices = records.map(r=>`<option value="${esc(r.result_id)}">${esc(programLabel(r))}</option>`);
-  if (official) choices.unshift(`<option value="${officialOption}">Official Sol · Official evaluation</option>`);
-  const picker = choices.length ? `<label>Program <select id="m-program">${choices.join('')}</select></label>` : '';
-  const submission = open ? `<p>${modalLink(it.row.submission_url,'View the public page, examiners and presentations')}</p>
-    <div class="dl"><button type="button" data-dl="py">Download solver.py Templates</button><button type="button" data-dl="json">Download meta.json</button></div>` : '';
-  const direction = {max:'Maximize',min:'Minimize'}[it.direction];
-  const tabs = Array.from({length:it.row.tier_count},(_,i)=>
-    `<button type="button" data-tier="${i+1}">Size ${i+1}</button>`).join('');
-  $('m-in').innerHTML = `<div class="m-head">
-    <div style="min-width:0"><div class="m-meta"><span class="tile-id">${esc(id)}</span><span class="chip">${esc(it.areaZh)}</span>
-      <span class="chip">${it.history ? 'Practice examples only' : open ? 'Open submissions' : 'Closed to submissions'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
-      <h2 id="m-title">${esc(it.en)}</h2><p class="m-brief">${esc(it.briefZh)}</p></div>
-    <div style="display:flex;gap:16px;align-items:flex-start"><div class="m-score"${it.history ? ' hidden' : ''}>${score}</div><button type="button" class="close" data-close aria-label="Close">×</button></div></div>
-    <div class="m-body ${it.history ? 'practice-body' : ''}"><div>
-      <section class="panel"><div class="p-h"><h3>${it.history ? 'Practice examples' : 'Construction view'}</h3><span id="m-practice-origin">${fam ? 'Public example' : 'Pending'}</span></div>${modalStage(fam)}</section>
-      <section class="panel def"><div class="p-h"><h3>Problem definition</h3></div><p>${esc(it.row.definition || it.briefZh)}</p><div data-math-objective="${esc(it.id)}"></div>
-        
-        ${submission}</section>
-      <section class="panel"><p class="src"><b>Source</b>　${esc(it.row.source_name || 'No open source records available')}<br><b>Protocol version</b>　${esc(it.row.benchmark_version || 'No public version available')}</p></section>
-    </div><div${it.history ? ' hidden' : ''}>
-      <section class="panel"><div class="p-h"><h3>Verified results</h3>${picker}</div><div id="m-program-info">${modalProgramInfo()}</div></section>
-      <section class="panel"><div class="p-h"><h3>Results and baselines by size</h3><div class="ref-tabs" id="ref-tabs">${tabs}</div></div>
-        <div id="ref-box"></div></section>
-    </div></div>`;
-  if (!modal.open) modal.showModal();
-  modalOpen = true;
-  $('m-in').querySelector('.m-body').scrollTop = 0;
-  if (picker) $('m-program').value = modalProgram;
-  $('m-witness-data')?.addEventListener('toggle', event=>fillWitnessData(event.currentTarget));
-  mPlay = fam ? player(order(fam)) : null;
-  const cv = $('m-canvas');
-  const resize = () => { if (modal.open && cv.isConnected) { stageSize = fitCanvas(cv); displayStage(); } };
-  stageObserver = new ResizeObserver(resize);
-  stageObserver.observe(cv);
-  stageSize = fitCanvas(cv);
-  selectModalProgram(modalProgram, saved?.selection === 'program');
-  if (mPlay && saved?.selection !== 'program') {
-    const modes = [...modal.querySelectorAll('[data-play-mode]')].map(b=>b.dataset.playMode);
-    startStage(modes.includes(saved?.selection) ? saved.selection : modes[0]);
-  } else if (!mPlay) { stageSelection = 'current'; displayStage(); }
-  if (!saved) return;
-  if (saved.selection === 'winner') updateTier(true);
-  if (saved.selection === 'stage' && saved.frame && mPlay) {
-    const old = saved.frame;
-    const index = mPlay.seq.findIndex(frame=>frame.stage === old.stage && frame.resultId === old.resultId &&
-      officialFrame(frame) === officialFrame(old) && Boolean(frame.reference_current) === Boolean(old.reference_current));
-    if (index >= 0) { stageSelection = 'stage'; pinStage(index); }
-  }
-  const focus = saved.focus;
-  const controls = [...modal.querySelectorAll('button,select,a')];
-  const replacement = controls.find(control => focus.id && control.id === focus.id ||
-    ['tier','close','dl','playMode','redraw'].some(key=>focus.dataset[key] !== undefined && control.dataset[key] === focus.dataset[key]) ||
-    focus.dataset.st !== undefined && control.dataset.st === String(shownStage) ||
-    focus.tagName === 'A' && control.tagName === 'A' && control.href === focus.href);
-  (replacement || modal.querySelector('[data-close]')).focus({preventScroll:true});
-  modal.querySelector('.m-body').scrollTop = saved.scroll;
+  renderFamilyCard(it,selection);
 }
 
 function resetModalPlayer() {
-  revealStarted = null; mPlay = null; stageSize = null;
+  mPlay = null; stageSize = null;
   cancelAnimationFrame(mRaf);
   stageObserver?.disconnect(); stageObserver = null;
 }
@@ -1240,23 +965,16 @@ function refreshOpenModal() {
   const next = byId.get(modalItem.id);
   if (!next) { closeModal(); return; }
   if (configModal) {
-    renderConfigModal(next,{configId:configModal.cfg.id,entryId:configModal.entryId,playing:configModal.playing,
+    renderFamilyCard(next,{configId:configModal.cfg.id,entryId:configModal.entryId,playing:configModal.playing,
       firstBeat:configModal.firstBeat, playlist:configModal.scene?.frames.map(frame=>frame.resultId),
       gather:configModal.gather,
       scroll:modal.querySelector('.m-body').scrollTop,focus:document.activeElement});
-    return;
   }
-  const saved = {tier:modalTier, program:modalProgram, selection:stageSelection,
-    frame:mPlay?.seq[shownStage], focus:document.activeElement, scroll:modal.querySelector('.m-body').scrollTop};
-  resetModalPlayer();
-  renderModal(next,saved);
 }
 
 function closeModal() { if (modal.open) modal.close(); }
 motionPreference.addEventListener('change', () => {
-  if (!modal.open) return;
-  if (configModal) chooseConfigEntry(configModal.entryId,configModal.playing);
-  else { updatePlaybackButtons(); displayStage(); }
+  if (modal.open && configModal) chooseConfigEntry(configModal.entryId,configModal.playing);
 });
 modal.addEventListener('close', () => {
   modalOpen = false; configModal = null; resetModalPlayer();
@@ -1265,32 +983,14 @@ modal.addEventListener('close', () => {
   const source = returnEl?.isConnected ? returnEl : [...catalog.querySelectorAll('button[data-id]')].find(b=>b.dataset.id===modalItem.id);
   source?.focus({preventScroll:true});
 });
-modal.addEventListener('change', e => {
-  if (e.target.id === 'm-program') selectModalProgram(e.target.value);
+modal.addEventListener('change', event => {
+  if (event.target.matches('[data-practice-frame]')) chooseConfigEntry(event.target.value);
 });
 modal.addEventListener('click', e => {
   if (e.target === modal || e.target.closest('[data-close]')) return closeModal();
-  if (configModal) return handleConfigModalClick(e.target);
-  const tier = e.target.closest('[data-tier]');
-  if (tier) { modalTier = Number(tier.dataset.tier); updateTier(true); return; }
-  const stage = e.target.closest('[data-st]');
-  if (stage && mPlay) { stageSelection = 'stage'; pinStage(Number(stage.dataset.st)); return; }
-  if (e.target.closest('[data-redraw]') && mPlay && shownStage >= 0) {
-    stageSelection = 'stage'; pinStage(shownStage); return;
-  }
-  const playButton = e.target.closest('[data-play-mode]');
-  if (playButton && mPlay) {
-    const mode = playButton.dataset.playMode;
-    if (stageSelection === mode) {
-      stageSelection = 'stage';
-      mPlay.pin(shownStage);
-      updatePlaybackButtons();
-      displayStage();
-    } else startStage(mode);
-    return;
-  }
   const dl = e.target.closest('[data-dl]');
-  if (dl && openForSubmission(modalItem)) download(modalItem,dl.dataset.dl);
+  if (dl && openForSubmission(modalItem)) return download(modalItem,dl.dataset.dl);
+  if (configModal) handleConfigModalClick(e.target);
 });
 
 function renderOfficialResults() {
@@ -1540,47 +1240,75 @@ function configPilotCopy() {
   }
 }
 
-function renderConfigModal(item, saved) {
+// Published practice objects have their own sizes; archived evaluation tiers may hide n.
+function practiceSizes(item) {
+  const groups=new Map();
+  for (const [index,frame] of (F[item.id]?.frames || []).entries()) {
+    const n=frame.public_n;
+    if (!Number.isSafeInteger(n) || n<1 || !frame.els?.length) continue;
+    if (!groups.has(n)) groups.set(n,{id:'n-'+n,n,direction:item.direction,examples:[]});
+    groups.get(n).examples.push({...frame,stage:STAGE_NAME(frame.stage),resultId:'example-'+index});
+  }
+  return [...groups.values()].sort((a,b)=>a.n-b.n);
+}
+
+function practicePanels(item,cfg) {
+  const scores=[];
+  if (item.official?.model) scores.push(['Official Sol',item.official.model]);
+  for (const r of Object.values(item.family.results)) scores.push([authorName(r) || programName(r),r]);
+  const history=scores.length ? `<details class="study-formula"><summary>Historical program scores</summary>
+    ${scores.map(([name,r])=>`<p><strong>${publicBoardLink(r.pr_url,name)}</strong> · Five-size mean ${fmt(r.score)}</p>
+      <p>${(r.tiers || []).map(t=>'Size '+esc(t.tier)+' · '+fmt(t.score)).join(' / ')}</p>`).join('')}</details>` : '';
+  return `<section class="study-summary"><h3>${cfg.n ? 'Practice results for n = '+cfg.n : 'Practice results'}</h3>
+    ${cfg.n ? '<dl><div><dt>Selected objective</dt><dd id="practice-value"></dd></div><div><dt>Example</dt><dd id="practice-method"></dd></div></dl>'
+    : '<p class="cfg-empty">No public practice construction is available.</p>'}${history}</section>
+    <section class="study-board"><div class="cfg-section-head"><h3>Top 5</h3><span>Competition</span></div>
+    <p class="cfg-empty">No verified per-size competition standings have been published.</p></section>`;
+}
+
+function renderFamilyCard(item, saved) {
   resetModalPlayer();
   modalItem=item;
   const feed=item.config;
-  const cfg=feed.configurations.find(candidate=>candidate.id===saved?.configId) || feed.configurations[0];
+  const sizes=feed?.configurations || practiceSizes(item);
+  const cfg=sizes.find(candidate=>candidate.id===saved?.configId) || sizes[0] || {id:'unpublished',n:null,direction:item.direction,examples:[]};
+  const examples=cfg.examples || [];
+  const practiceScene=examples.length ? {frames:examples.slice(0,5),byRecord:new Map(examples.map(f=>[f.resultId,f]))} : null;
+  const scene=feed ? configPilotScene(item.row,cfg) : practiceScene;
+  const firstId=feed ? 'base' : examples[0]?.resultId;
   const retainedDetails = saved?.playing !== undefined && configModal?.cfg.id === cfg.id
     ? [...modal.querySelectorAll('details[id][open]')].map(detail=>detail.id) : [];
-  configModal={cfg,scene:configPilotScene(item.row,cfg),entryId:saved?.entryId ?? 'base',playing:false};
-  const {scene}=configModal;
-  if (configModal.entryId!=='base' && !scene?.byRecord.has(configModal.entryId)) {
-    configModal.entryId='base';
-  }
-  const scaleButtons=feed.configurations.map(candidate=>
-    `<button type="button" data-cfg-change="${esc(candidate.id)}" aria-label="Public size n = ${candidate.n}"
+  configModal={cfg,scene,firstId,entryId:saved?.entryId || firstId,playing:false};
+  const selectable=feed ? configPilotEntries(cfg).some(r=>r.id===configModal.entryId) : scene?.byRecord.has(configModal.entryId);
+  if (configModal.entryId!==firstId && !selectable) configModal.entryId=firstId;
+  const scaleButtons=sizes.map(candidate=>
+    `<button type="button" data-cfg-change="${esc(candidate.id)}" aria-label="${feed?'Public':'Practice'} size n = ${candidate.n}"
        aria-pressed="${candidate===cfg}"><span aria-hidden="true" class="cfg-n-label">n = </span>${candidate.n}</button>`).join('');
   const markers=scene?.frames.map((frame,index)=>
     `<button type="button" data-cfg-marker="${esc(frame.resultId)}" aria-label="${esc('Show construction '+(index+1)+': '+frame.stage)}"
        title="${esc(frame.stage)}" aria-pressed="false"></button>`).join('') || '';
-  const isPacking=feed.family_id==='PK06';
-  const study = isPacking || feed.family_id==='DG07';
-  const measure = isPacking ? 'Enclosing radius' : 'Unit-distance pairs';
-  const brief = isPacking ? 'Pack disks of radii 1 through n into the smallest enclosing circle.' :
-    'Place n distinct points in the plane to maximize the number of pairs exactly one unit apart.';
-  const definition = isPacking
+  const isPacking=item.id==='PK06', unitPairs=item.id==='DG07';
+  const measure=isPacking?'Enclosing radius':unitPairs?'Unit-distance pairs':'Objective';
+  const brief=esc(item.briefZh);
+  const definition = isPacking && cfg.n
     ? `Pack disks of radii 1 through ${cfg.n} into the smallest circle centered at the origin. Tangency is allowed; disk interiors must be disjoint. Let <i>c</i><sub>i</sub> denote the center of disk <i>i</i>.`
-    : feed.family_id==='DG07' ? `Choose ${cfg.n} distinct points in the plane. Count each unordered pair exactly one unit apart once. Maximize this count.` : esc(item.row.definition || item.briefZh);
+    : unitPairs && cfg.n ? `Choose ${cfg.n} distinct points in the plane. Count each unordered pair exactly one unit apart once. Maximize this count.` : esc(item.row.definition || item.briefZh);
   const proof=item.row.proven_optimality ? `<span class="chip">${proofLabel(item)}</span>` : '';
-  const board=study ? null : renderConfigModalRanking(cfg);
   const definitionPanel = `<section class="cfg-definition" aria-labelledby="cfg-definition-title">
           <h3 id="cfg-definition-title">Problem definition</h3><p>${definition}</p><div data-math-objective="${esc(item.id)}"></div>
           ${cfg.constraints ? `<p>${esc(cfg.constraints)}</p>` : ''}
         </section>`;
-  const historical = feed.protocol_version === "pk06-json-v1";
-  $('m-in').innerHTML=`<header class="m-head cfg-head ${study ? 'study-head' : ''}"><div>
-      <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>${study ? (historical ? 'Archived results · PK06 v1' : isPacking ? 'Disk packing' : 'Discrete geometry') : 'Verified JSON submissions'}</span>${proof}</div>
-      <h2 id="m-title" tabindex="-1" autofocus>${esc(item.en)}</h2>${study ? `<p class="study-brief">${brief}</p>` : ''}
+  const historical = feed?.protocol_version === "pk06-json-v1";
+  const sizeLabel=feed?'Public size':'Practice size';
+  const oldSubmission=!feed && openForSubmission(item) ? `<section><h3>Program submissions</h3><p>${publicBoardLink(item.row.submission_url,'Submission guide')}</p><div class="dl"><button type="button" data-dl="py">Download solver.py</button><button type="button" data-dl="json">Download meta.json</button></div></section>` : '';
+  $('m-in').innerHTML=`<header class="m-head cfg-head study-head"><div>
+      <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>${esc(item.areaZh)}</span>
+      ${feed ? (historical?'<span class="chip">Archived results</span>':'') : '<span class="chip">Practice examples only</span>'}${proof}</div>
+      <h2 id="m-title" tabindex="-1" autofocus>${esc(item.en)}</h2><p class="study-brief">${brief}</p>
     </div><button class="close" type="button" data-close aria-label="Close the card">×</button></header>
-    <div class="cfg-options ${study ? 'study-options' : ''}">${study ? '<span>Public size</span>' : ''}<div class="tabs" role="group" aria-label="Public size">${scaleButtons}</div></div>
-    <div class="m-body cfg-body ${study ? 'study-body' : ''}">
-      <div class="cfg-study">
-        ${study ? `<div class="study-stage-title"><h3>Construction</h3><span>${measure} ${isPacking?'↓':'↑'}</span></div>` : definitionPanel}
+    <div class="cfg-options study-options"><span>${sizeLabel}</span><div class="tabs" role="group" aria-label="${sizeLabel}">${scaleButtons || '<span class="cfg-empty">No published size</span>'}</div></div>
+    <div class="m-body cfg-body study-body"><div class="cfg-study">
+        <div class="study-stage-title"><h3>Construction</h3><span>${measure} ${item.direction==='min'?'↓':'↑'}</span></div>
         <figure class="cfg-figure"><div class="stage cfg-stage">
           ${scene ? '<canvas id="cfg-canvas" role="img"></canvas>' : '<div class="stage-empty">No geometric view available</div>'}
           <span id="cfg-origin" class="cfg-origin"></span>
@@ -1591,22 +1319,16 @@ function renderConfigModal(item, saved) {
             <span id="cfg-frame-number"></span></div></div>` : ''}
         </div>
         <figcaption id="cfg-objective"><div class="cfg-reading">
-          <span>${study?measure:'Objective'} <strong id="cfg-approx"></strong></span><span id="cfg-score"></span>
+          <span>${measure} <strong id="cfg-approx"></strong></span><span id="cfg-score"></span>
         </div><div id="cfg-sources"></div>
         </figcaption></figure>
-        ${study ? `<details class="study-formula"><summary>Definition and constraints</summary>${definitionPanel}</details>` : ''}
+        ${examples.length>5 ? `<label class="practice-select">All practice examples <select data-practice-frame>${examples.map(f=>`<option value="${esc(f.resultId)}">${esc(f.stage)} · ${esc(f.value)}</option>`).join('')}</select></label>` : ''}
+        <details class="study-formula" id="card-definition"><summary>Definition and constraints</summary>${definitionPanel}
+          ${item.row.source_name ? `<p>Source · ${esc(item.row.source_name)}</p>` : ''}</details>
       </div>
       <div class="cfg-aside cfg-results">
-        ${study ? configStudyPanels(cfg) : `        <section aria-labelledby="cfg-official-title" data-cfg-board="official">
-          <div class="cfg-section-head"><h3 id="cfg-official-title">Official model</h3><span>n = ${cfg.n}</span></div>
-          ${board.official}
-        </section>
-        <section id="cfg-submit" data-cfg-submission></section>
-        <section aria-labelledby="cfg-results-title" data-cfg-board="community">
-          <div class="cfg-section-head"><h3 id="cfg-results-title">Top contributors</h3><span>Personal best · Top ${CONFIG_SHOWCASE_LIMIT}</span></div>
-          ${board.community}
-        </section>`}
-        ${study && !historical ? '<section id="cfg-submit" data-cfg-submission></section>' : ''}
+        ${feed ? configStudyPanels(cfg,isPacking?'radius':unitPairs?'pairs':'objective') : practicePanels(item,cfg)}
+        ${feed && !historical ? '<section id="cfg-submit" data-cfg-submission></section>' : oldSubmission}
       </div>
     </div>`;
   if (!modal.open) modal.showModal();
@@ -1651,7 +1373,7 @@ function renderConfigModal(item, saved) {
   }
 }
 
-function configStudyPanels(cfg) {
+function configStudyPanels(cfg,metricName) {
   const minimize=cfg.direction==='min';
   const places=configShowcaseStandings(cfg);
   // Compare the underlying rationals before rounding for display.
@@ -1664,8 +1386,8 @@ function configStudyPanels(cfg) {
     }
   }
   const gap=minimize ? base*bestDen-best*den : best*den-base*bestDen;
-  const percent=100*Number(gap)/Number(base*bestDen);
-  const gain=gap===0n ? '0%' : new Intl.NumberFormat('en-US',{maximumSignificantDigits:3}).format(percent)+'%';
+  const percent=100*Number(gap)/Math.abs(Number(base*bestDen));
+  const gain=gap===0n ? '0%' : !Number.isFinite(percent) ? null : new Intl.NumberFormat('en-US',{maximumSignificantDigits:3}).format(percent)+'%';
   const metric=(label,value,note)=>`<div><dt>${label}</dt><dd>${value}</dd><small>${note}</small></div>`;
   const baseLabel=configBaseLabel(cfg);
   const jointBest = !leader && places.find(({record})=>{
@@ -1674,44 +1396,15 @@ function configStudyPanels(cfg) {
   });
   const bestName=leader?.author_name || (jointBest ? 'Base · matched by '+jointBest.record.author_name : 'Base');
   const stats=`<section class="study-summary"><h3>Results for n = ${cfg.n}</h3><dl>${
-    metric(minimize?'Base radius':'Base pair count',configObjective(cfg.base.objective,false),esc(baseLabel))}${
-    metric(minimize?'Best radius':'Best pair count',configObjective(leader?.objective ?? cfg.base.objective,false),esc(bestName))}
-    </dl><p class="study-gain"><strong>${gain}</strong> ${minimize?'radius reduction':'increase in pairs'} from Base</p></section>`;
+    metric('Base '+(metricName==='pairs'?'pair count':metricName),configObjective(cfg.base.objective,false),esc(baseLabel))}${
+    metric('Best '+(metricName==='pairs'?'pair count':metricName),configObjective(leader?.objective ?? cfg.base.objective,false),esc(bestName))}
+    </dl><p class="study-gain">${gain===null ? 'Improved on a zero Base' : `<strong>${gain}</strong> ${minimize?'reduction':'increase'} from Base`}</p></section>`;
   const rows=places.map(({record,rank})=>`<li><button type="button" class="cfg-result study-row" data-cfg-entry="${esc(record.id)}" aria-pressed="false">
     <span class="cfg-place">${rank}</span><span class="cfg-who">${esc(record.author_name)}<small>${record.kind==='model'?'Official model':'Community'}${record.replication?' · Base replication':''}</small></span>
     <span>${configObjective(record.objective,false)}</span><strong>${fmt(record.score)}</strong></button></li>`).join('');
   return stats+`<section class="study-board"><div class="cfg-section-head"><h3>Top 5</h3><span>n = ${cfg.n}</span></div>${rows ?
-    `<div class="study-columns" aria-hidden="true"><span>#</span><span>Constructor</span><span>${minimize?'Radius':'Pairs'}</span><span>Score</span></div><ol>${rows}</ol>` :
+    `<div class="study-columns" aria-hidden="true"><span>#</span><span>Constructor</span><span>${esc(metricName[0].toUpperCase()+metricName.slice(1))}</span><span>Score</span></div><ol>${rows}</ol>` :
     '<p class="cfg-empty">Awaiting the first verified submission for this size.</p>'}</section>`;
-}
-
-function configModalResult(record, rank=null) {
-  const name=record.model_version==='gpt-6.2-sol · high' ? 'Sol High' : record.author_name;
-  const official=record.kind==='model' ? ' data-cfg-official' : '';
-  const ranked=rank===null ? '' : ` data-cfg-ranked="${rank}"`;
-  const number=rank===null ? '' : `<span class="cfg-place" aria-label="Rank ${rank}">${rank}</span>`;
-  const pr=record.pr_url?.match(/\/pull\/(\d+)\/?$/);
-  const reference=rank===null && pr ? `<small>PR #${pr[1]}</small>` : '';
-  return `<li><button type="button" class="cfg-result" data-cfg-entry="${esc(record.id)}"${ranked}${official} aria-pressed="false"
-    title="${esc(record.author_name+' · '+record.score+' points')}">${number}<span class="cfg-who">${esc(name)}
-    ${record.replication?'<small>Base replication</small>':''}${reference}</span>
-    <span class="cfg-result-score">${fmt(record.score)}</span></button></li>`;
-}
-
-function renderConfigModalRanking(cfg) {
-  const records=configPilotEntries(cfg);
-  const models=records.filter(record=>record.kind==='model').sort((a,b)=>b.score-a.score || a.id.localeCompare(b.id));
-  const authors=records.filter(record=>record.kind==='community');
-  const places=configCommunityPlaces(cfg,authors);
-  const list=rows=>`<ul>${rows.map(record=>configModalResult(record)).join('')}</ul>`;
-  const extraModels=models.length>1 ? `<details id="cfg-more-models" class="cfg-more-results"><summary>Other official records · ${models.length-1}</summary>
-    ${list(models.slice(1))}</details>` : '';
-  return {
-    official:models.length ? list([models[0]])+extraModels : '<p class="cfg-empty">No official model results for this size yet.</p>',
-    community:places.length ? `<ol>${places.map(({record,rank})=>configModalResult(record,rank)).join('')}</ol>` :
-      '<p class="cfg-empty">No ranked community submissions for this size yet.</p>',
-
-  };
 }
 
 function configCurrentRecord() {
@@ -1722,26 +1415,39 @@ function configCurrentRecord() {
 
 function renderConfigReadout(note) {
   const {cfg,entryId,playing,scene}=configModal;
-  const record=configCurrentRecord();
-  const score=entryId==='base' ? 50 : record.score;
   const frame=scene?.byRecord.get(entryId);
-  $('cfg-origin').textContent=record.author_name+' · n = '+cfg.n;
-  $('cfg-approx').innerHTML=configObjective(record.objective,false);
-  $('cfg-score').innerHTML=configResultScore({...record,score});
-  const source=record.source;
-  const references=source ? [
-    configBaseLabel(cfg), publicBoardLink(source.url,source.label)
-  ] : [
-    record.kind==='model'?'Official model':'Community construction', record.pr_url && publicBoardLink(record.pr_url,'Inspect PR'),
-    record.source_url && publicBoardLink(record.source_url,'View Source')
-  ];
-  for (const alias of frame?.aliases || []) {
-    if (alias.id!==entryId && alias.id!=='base') {
-      const credit=alias.author_name+(alias.replication?' Replication':' · The same construction');
-      references.push(publicBoardLink(alias.pr_url,credit));
+  if (!modalItem.config) {
+    const reading=frame ? configObjective(frame.value,false) : '—';
+    $('cfg-origin').textContent=frame ? frame.stage+' · n = '+cfg.n : '';
+    $('cfg-approx').innerHTML=reading;
+    $('cfg-sources').textContent=frame?.note?.zh || frame?.note || '';
+    if ($('practice-value')) {
+      $('practice-value').innerHTML=reading;
+      $('practice-method').textContent=frame?.stage || '—';
     }
+    const picker=modal.querySelector('[data-practice-frame]');
+    if (picker) picker.value=entryId;
+  } else {
+    const record=configCurrentRecord();
+    const score=entryId==='base' ? 50 : record.score;
+    $('cfg-origin').textContent=record.author_name+' · n = '+cfg.n;
+    $('cfg-approx').innerHTML=configObjective(record.objective,false);
+    $('cfg-score').innerHTML=configResultScore({...record,score});
+    const source=record.source;
+    const references=source ? [
+      configBaseLabel(cfg), publicBoardLink(source.url,source.label)
+    ] : [
+      record.kind==='model'?'Official model':'Community construction', record.pr_url && publicBoardLink(record.pr_url,'Inspect PR'),
+      record.source_url && publicBoardLink(record.source_url,'View Source')
+    ];
+    for (const alias of frame?.aliases || []) {
+      if (alias.id!==entryId && alias.id!=='base') {
+        const credit=alias.author_name+(alias.replication?' Replication':' · The same construction');
+        references.push(publicBoardLink(alias.pr_url,credit));
+      }
+    }
+    $('cfg-sources').innerHTML=references.filter(Boolean).join(' · ');
   }
-  $('cfg-sources').innerHTML=references.filter(Boolean).join(' · ');
   $('cfg-canvas')?.setAttribute('aria-label',$('cfg-origin').textContent+'.'+(note || 'Verified Structure.'));
   for (const button of modal.querySelectorAll('.cfg-result')) {
     button.setAttribute('aria-pressed',String(button.dataset.cfgEntry===entryId));
@@ -1774,16 +1480,16 @@ function configGather(now) {
 }
 
 function initConfigStage(saved) {
-  const {scene,entryId}=configModal;
+  const {scene,entryId,firstId}=configModal;
   const restoring=typeof saved?.playing==='boolean';
   const now=performance.now();
   const sameSequence=restoring && scene && saved.playlist?.length===scene.frames.length &&
     scene.frames.every((frame,i)=>saved.playlist[i]===frame.resultId);
   const gather=!reduced && entryId==='base' && scene?.byRecord.has('base') ?
-    (restoring ? saved.gather : (!saved?.switched || ['PK06','DG07'].includes(modalItem.config.family_id)) && configGather(now)) : null;
+    (restoring ? saved.gather : configGather(now)) : null;
   const anchor=sameSequence ? saved.firstBeat : gather?.beat ??
-    (!restoring && entryId==='base' ? nextConfigBeat(now) : undefined);
-  chooseConfigEntry(entryId,restoring ? saved.playing : entryId==='base',anchor,gather);
+    (!restoring && entryId===firstId ? nextConfigBeat(now) : undefined);
+  chooseConfigEntry(entryId,restoring ? saved.playing : entryId===firstId,anchor,gather);
 }
 
 function chooseConfigEntry(id, playing=false, firstBeat, gather=null) {
@@ -1799,7 +1505,7 @@ function chooseConfigEntry(id, playing=false, firstBeat, gather=null) {
       firstBeat=beat-slot+(transition>.5 ? 1 : 0);
     }
     configModal.firstBeat=firstBeat;
-    mPlay.restart('current',firstBeat);
+    mPlay.restart(modalItem.config?'current':'examples',firstBeat);
   }
   renderConfigReadout(frame?.note);
   drawConfigStage();
@@ -1811,7 +1517,7 @@ function replayConfigEntry() {
 
 function drawConfigGather(ctx,frame,box,width,height,progress) {
   const clamp=t=>Math.max(0,Math.min(1,t));
-  if (!frame.els.some(el=>el.t==='circle')) {
+  if (frame.els[0]?.k!=='container' || !frame.els.every(el=>el.t==='circle')) {
     for (const el of frame.els) drawEl(ctx,el,box,ease(progress),1);
     return;
   }
@@ -1859,7 +1565,7 @@ function drawConfigStage(now=performance.now()) {
     drawConfigGather(ctx,frame,box,w,h,progress);
   } else {
     configModal.gather=null;
-    if (playing) drawPlayback(ctx,scene.frames,position,box,1,1.1,now);
+    if (playing && scene.frames[position.i].aspect===scene.frames[position.next].aspect) drawPlayback(ctx,scene.frames,position,box,1,1.1,now);
     else for (const el of frame.els) drawEl(ctx,el,box,1,1.1);
   }
   if (playing && frame.resultId!==entryId) {
@@ -1873,8 +1579,8 @@ function handleConfigModalClick(target) {
   if (target.closest('[data-cfg-submission]')) return;
   const cfg=target.closest('[data-cfg-change]');
   if (cfg) {
-    if (cfg.dataset.cfgChange!==configModal.cfg.id) renderConfigModal(modalItem,{
-      configId:cfg.dataset.cfgChange,switched:true,entryId:'base',focus:cfg,scroll:$('m-in').querySelector('.m-body').scrollTop});
+    if (cfg.dataset.cfgChange!==configModal.cfg.id) renderFamilyCard(modalItem,{
+      configId:cfg.dataset.cfgChange,switched:true,focus:cfg,scroll:$('m-in').querySelector('.m-body').scrollTop});
     return;
   }
   const entry=target.closest('[data-cfg-entry]'), marker=target.closest('[data-cfg-marker]');

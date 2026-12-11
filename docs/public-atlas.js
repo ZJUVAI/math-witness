@@ -31,7 +31,7 @@ function publicFrame(stage, object) {
     value ??= object.elements.length;
     for (const i of object.elements) els.push({t:'dot',k:'e'+i,x:.02+.96*i/n,y:.5,r:.018,c:'on'});
   }
-  return {stage, value:value ?? '—', els};
+  return {stage, public_n:n, value:value ?? '—', els};
 }
 
 function publicConstruction(item, family) {
@@ -117,7 +117,7 @@ function mergePublicScenes(row, family, official) {
   function add(scene, tag, label) {
     if (!scene) return;
     scenes.push({...scene,frames:scene.frames.map(frame=>({
-      ...frame, aspect:scene.aspect, public_n:scene.n, note:scene.note.zh,
+      ...frame, aspect:scene.aspect, public_n:frame.public_n ?? scene.n, note:scene.note.zh,
       objective_label:scene.objective.zh, ...tag, stage:label || frame.stage
     }))});
   }

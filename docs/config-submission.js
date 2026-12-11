@@ -8,6 +8,8 @@ const configSubmission = (() => {
     // tokens quoted so the preview retains their exact digits on older browsers.
     try { JSON.parse(text); }
     catch { throw new Error('Invalid JSON. Check brackets, quotation marks and commas.'); }
+    // Each family's local checker is authoritative. Offer a syntax preview for a newly released shape.
+    if (!['PK06','DG07','R52'].includes(family)) return 'JSON syntax checked';
     const keyStack = [];
     const exact = text.replace(/[{}]|"(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?/g,
       (token, offset) => {
