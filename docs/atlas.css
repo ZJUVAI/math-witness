@@ -38,13 +38,14 @@ button{font:inherit;cursor:pointer}
 .lede b{color:#fff}
 .lede code{background:rgba(255,255,255,.12);color:#fff}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.hero-agent{margin-top:20px}
-.hero-agent .agent-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px}
-.hero-agent .link-btn{min-height:44px;text-decoration:underline;text-underline-offset:4px}
-.hero-agent p{margin:6px 0 0;color:var(--star);font-size:14px}
-.hero-agent [role=status]:empty{display:none}
-.hero-agent textarea{width:100%;margin-top:6px;font:inherit}
-.hero-agent:not([hidden])+.hero-actions{margin-top:14px}
+.agent-strip{background:var(--card);border-block:1px solid var(--line)}
+.agent-strip .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px;padding-block:20px}
+.agent-strip p{margin:0}
+#agent-entry-help{flex:1 1 360px;color:var(--ink);font-size:16px}
+.agent-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
+.agent-preferences{border:0;background:transparent;color:var(--ink2);min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px}
+.agent-strip [role=status],.agent-strip textarea{width:100%;font:inherit;color:var(--ink2)}
+.agent-strip [role=status]:empty{display:none}
 .hint{margin-top:18px;font-size:13.5px;color:rgba(238,243,255,.68)}
 .hint b{color:var(--gold);font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;text-decoration:none;font-weight:600;font-size:15px;transition:transform .2s var(--ease),background-color .2s,border-color .2s}
@@ -414,7 +415,8 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
 .ref-foot{margin:6px 0 0;font-size:12.5px;color:var(--ink2)}
 
 @media (max-width:980px){
-  .hero{width:auto;right:18px;top:96px}
+  .sky{height:auto;min-height:100svh;padding-top:88px;display:grid;grid-template-rows:auto minmax(360px,1fr)}
+  .hero{position:relative;left:auto;top:auto;width:auto;margin-inline:clamp(18px,5vw,48px);align-self:start}
   .focus{left:12px;right:12px;width:auto;top:auto;bottom:16px;max-height:52vh;overflow:auto}
   .about-top{grid-template-columns:1fr;gap:32px}
   .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -426,7 +428,7 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
   .nav-links a:not(:first-child){display:none}
 }
 @media (max-width:560px){
-  .sky{height:max(112vh,760px)}
+  .agent-strip .wrap{gap:12px}
   .hero h1{font-size:28px}
   .lede{font-size:14.5px}
   .figures{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}

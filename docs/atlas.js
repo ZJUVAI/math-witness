@@ -191,16 +191,33 @@ function animationStatus(it) {
 }
 let tour = tourOrder(items.map(it => it.id));
 let skyOpener = null, skyScroll = null;
-// Round 19's desktop arrangement leaves room for the title in the upper left;
-// the narrow layout moves the hit targets below the introductory text.
-function slots(width, count) {
-  if (width >= 980 && count <= 2) return [[.69,.29,.40,.23],[.79,.66,.26,.27]];
-  if (width >= 980) return [
-    [.665,.22,.30,.17],[.905,.26,.15,.23],[.86,.58,.15,.22],[.64,.52,.15,.21],
-    [.47,.76,.10,.14],[.30,.78,.10,.13],[.13,.77,.09,.13],[.71,.80,.22,.06]
-  ];
-  return count <= 2 ? [[.5,.57,.82,.13],[.5,.79,.40,.19]]
-    : [[.5,.56,.84,.1],[.27,.70,.38,.13],[.73,.70,.38,.13],[.27,.85,.34,.11],[.73,.85,.34,.11]];
+// Reserve the measured introduction and the space for each caption before placing drawings.
+function skySlots(width, height, count) {
+  const hero = $('hero');
+  const introBottom = hero.offsetTop + hero.offsetHeight;
+  const bottom = height - 48;
+  function row(left, right, top, end, number) {
+    const step = (right - left) / number;
+    const room = Math.max(1, end - top - 48);
+    return Array.from({length:number}, (_,i) => ({
+      x:left + i * step + 10, y:top + 4, w:step - 20, h:room
+    }));
+  }
+  if (width <= 980) {
+    const top = introBottom + 16;
+    const middle = top + (bottom - top) * .34;
+    if (count <= 2) return row(10,width-10,top,bottom,count || 1);
+    const lower = (middle + bottom) / 2;
+    return [...row(10,width-10,top,middle,1), ...row(10,width-10,middle,lower,2),
+      ...row(10,width-10,lower,bottom,2)];
+  }
+  const left = hero.offsetLeft + hero.offsetWidth + 20;
+  const top = Math.max(76, height * .10);
+  const lower = Math.max(introBottom + 20, height * .67);
+  const middle = (top + lower) / 2;
+  if (count <= 2) return [...row(left,width-16,top,middle,1), ...row(left,width-16,middle,lower,1)];
+  return [...row(left,width-16,top,middle,2), ...row(left,width-16,middle,lower,2),
+    ...row(16,width-16,lower,bottom,4)];
 }
 function skyFamily(id) {
   return F[id] || {aspect:1, n:null, direction:byId.get(id).direction,
@@ -210,7 +227,7 @@ function skyFamily(id) {
 const stars = new Map();   // id -> {seq, play, slot box, intro sources}
 function layout() {
   S = fitCanvas(sky);
-  const sl = slots(S.w, tour.length);
+  const sl = skySlots(S.w, S.h, tour.length);
   const visible = tour.slice(0, sl.length);
   for (const id of stars.keys()) if (!visible.includes(id)) stars.delete(id);
   for (const [index, id] of visible.entries()) {
@@ -221,11 +238,10 @@ function layout() {
     const seq = sameFamily ? prev.seq : order(fam);
     const play = sameFamily ? prev.play : player(seq);
     const first = seq[play.first];
-    const bw = s[2] * S.w, bh = s[3] * S.h;
-    const b = boxIn(first.aspect || fam.aspect, s[0] * S.w - bw / 2, s[1] * S.h - bh / 2, bw, bh);
-    if (sameFamily) { prev.box = b; continue; }
+    const b = boxIn(first.aspect || fam.aspect, s.x, s.y, s.w, s.h);
+    if (sameFamily) { prev.box = b; prev.slot = s; continue; }
     const src = new Map(); for (const e of first.els) if (e.t === 'dot') src.set(e.k, {x: Math.random(), y: Math.random() * .9});
-    stars.set(id, {id, fam, seq, play, box:b, src, intro:skyIntroStart + index * SKY_STAGGER_MS,
+    stars.set(id, {id, fam, seq, play, box:b, slot:s, src, intro:skyIntroStart + index * SKY_STAGGER_MS,
       drift:prev?.drift ?? Math.random() * 6.28});
   }
 }
@@ -264,7 +280,8 @@ function drawSky(now) {
       for (const e of st.seq[st.play.first].els) {
         if (e.t === 'dot') {
           const s0 = st.src.get(e.k), tx = b.ox + e.x * b.W, ty = b.oy + e.y * b.H;
-          const x = s0.x * w + (tx - s0.x * w) * t, y = s0.y * h + (ty - s0.y * h) * t;
+          const sx = st.slot.x + s0.x * st.slot.w, sy = st.slot.y + s0.y * st.slot.h;
+          const x = sx + (tx - sx) * t, y = sy + (ty - sy) * t;
           drawEl(ctx, {...e, x: (x - b.ox) / b.W, y: (y - b.oy) / b.H}, b, (.45 + .55 * t) * dim, .9);
         } else drawEl(ctx, e, b, la * dim * .9);
       }
@@ -282,12 +299,12 @@ function drawSky(now) {
       ctx.fillStyle = lit ? '#f3c96b' : 'rgba(230,238,255,.9)';
       ctx.font = `600 ${lit ? 13 : 12}px ${getComputedStyle(document.body).fontFamily}`;
       ctx.textAlign = 'center';
-      ctx.fillText(`${st.id} · ${it.zh}`, b.ox + b.W / 2, b.oy + b.H + 20);
+      ctx.fillText(`${st.id} · ${it.zh}`, b.ox + b.W / 2, b.oy + b.H + 20, st.slot.w);
       if (lit) {
         ctx.font = '12px ui-monospace,Menlo,monospace';
         ctx.fillStyle = 'rgba(238,243,255,.75)';
         const description = F[it.id] ? `${STAGE_NAME(f.stage)} · ${f.objective_label || st.fam.objective.zh} ${f.value}` : 'Awaiting visualization. View the definition';
-        ctx.fillText(description, b.ox + b.W / 2, b.oy + b.H + 38);
+        ctx.fillText(description, b.ox + b.W / 2, b.oy + b.H + 38, st.slot.w);
       }
       ctx.globalAlpha = 1; ctx.textAlign = 'left';
     }
@@ -314,6 +331,7 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 new IntersectionObserver(es => { skyVisible = es[0].isIntersecting; }).observe(skyEl);
+new ResizeObserver(layout).observe($('hero'));
 addEventListener('resize', () => { layout(); refitLive(); });
 
 function hit(x, y) {
@@ -1467,7 +1485,7 @@ function renderConfigCurve() {
 
 function configPilotCopy() {
   const hero = document.querySelector('.hero .lede');
-  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length + ' families accept submissions. Choose one of five public sizes and submit a construction as JSON.';
+  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length + ' families are open for submissions.';
   document.querySelector('.about-lead p').textContent='For each size, the evaluator verifies a concrete construction and measures its objective. A Base may come from a published construction, a cross-size transfer or an internal search.';
   document.querySelector('.steps').innerHTML=[
     ['Choose a size','Open a problem and select one of its five public configurations.'],
