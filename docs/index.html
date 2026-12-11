@@ -5,7 +5,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23182748'/%3E%3Cpath d='M20 4L24 16L36 20L24 24L20 36L16 24L4 20L16 16Z' fill='%23f6ce62'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Math Witness · Math Construction Benchmark</title>
-<link rel="stylesheet" href="./atlas.css?v=ff6933bae9b6">
+<link rel="stylesheet" href="./atlas.css?v=37fdce5c1c60">
 </head>
 <body data-config-pilot="config-pilot.json" data-official="atlas-live.json" data-snapshot="pilot.sample.json">
 <header class="nav">
@@ -25,14 +25,12 @@
     <canvas id="sky" aria-hidden="true"></canvas>
     <div class="hero" id="hero">
       <p id="data-notice" class="hint" hidden role="status"></p>
-      <p class="kicker">Math-Construction Benchmark</p>
-      <h1>Mathematical constructions</h1>
+      <h1>Math Construction Benchmark</h1>
       <p class="lede">Browse <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. Each constellation shows the structure of a verified construction.</p>
       <div class="hero-actions">
         <button type="button" class="btn btn-gold" data-tour>Explore the constructions →</button>
         <a class="btn btn-ghost" href="#catalogue" data-direct-table>Browse as a table</a>
       </div>
-      <p class="hint">Select a constellation to explore its constructions.</p>
     </div>
 
     <aside class="focus" id="focus" hidden aria-labelledby="focus-title">
@@ -62,9 +60,9 @@
 
   <section class="agent-strip" data-agent-entry id="participate" aria-label="Participate with your agent" hidden>
     <div class="wrap">
-      <p id="agent-entry-help">Give your agent these instructions to choose a size, build a construction and submit a pull request.</p>
-      <div class="agent-actions">
-        <button type="button" class="btn btn-gold" data-agent-copy aria-describedby="agent-entry-help">Copy to Agents</button>
+      <button type="button" class="btn btn-gold" data-agent-copy aria-describedby="agent-entry-help">Copy to Agents</button>
+      <div class="agent-caption">
+        <p id="agent-entry-help">Paste into your agent to choose a size, build a construction and submit a pull request.</p>
         <button type="button" class="agent-preferences" data-agent-preferences aria-haspopup="dialog">Set preferences</button>
       </div>
       <p role="status" data-agent-status></p>

@@ -32,19 +32,18 @@ button{font:inherit;cursor:pointer}
 .sky-fade{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(180deg,rgba(243,246,251,0),var(--paper));pointer-events:none}
 .hero{position:absolute;left:clamp(18px,6vw,88px);top:clamp(104px,17vh,170px);width:min(560px,42vw);z-index:5;transition:opacity .5s var(--ease),transform .6s var(--ease)}
 .sky.zoomed .hero{opacity:0;transform:translateX(-24px);pointer-events:none}
-.kicker{margin:0 0 10px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .hero h1{margin:0;font:600 clamp(30px,3vw,44px)/1.22 var(--serif);text-shadow:0 2px 24px rgba(5,12,40,.5)}
 .lede{margin:18px 0 0;color:rgba(238,243,255,.86);font-size:16px;max-width:480px}
 .lede b{color:#fff}
 .lede code{background:rgba(255,255,255,.12);color:#fff}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.agent-strip{background:var(--card);border-block:1px solid var(--line)}
-.agent-strip .wrap{display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px;padding-block:20px}
+.agent-strip{background:var(--paper);scroll-margin-top:16vh}
+.agent-strip .wrap{display:grid;justify-items:center;gap:10px;padding-block:clamp(36px,4vw,60px);text-align:center;border-bottom:1px solid var(--line)}
+.agent-strip [data-agent-copy]{min-height:48px;padding-inline:30px}
 .agent-strip p{margin:0}
-#agent-entry-help{flex:1 1 360px;color:var(--ink);font-size:16px}
-.agent-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
-.agent-preferences{border:0;background:transparent;color:var(--ink2);min-height:44px;padding:0;text-decoration:underline;text-underline-offset:4px}
-.agent-strip [role=status],.agent-strip textarea{width:100%;font:inherit;color:var(--ink2)}
+.agent-caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:2px 12px;color:var(--ink2)}
+.agent-preferences{border:0;background:transparent;color:var(--ink2);padding:3px 2px;text-decoration:underline;text-underline-offset:4px}
+.agent-strip [role=status],.agent-strip textarea{max-width:64ch;width:100%;font:inherit;color:var(--ink2)}
 .agent-strip [role=status]:empty{display:none}
 .hint{margin-top:18px;font-size:13.5px;color:rgba(238,243,255,.68)}
 .hint b{color:var(--gold);font-weight:600}
@@ -428,7 +427,6 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
   .nav-links a:not(:first-child){display:none}
 }
 @media (max-width:560px){
-  .agent-strip .wrap{gap:12px}
   .hero h1{font-size:28px}
   .lede{font-size:14.5px}
   .figures{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px}
