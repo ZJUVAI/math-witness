@@ -104,7 +104,8 @@ const configSubmission = (() => {
     host.innerHTML = [
       '<h3>Submit your construction</h3><p>'+(localProtocol(feed) ? 'Select a JSON file for offline verification.' : 'Choose your JSON file to prepare a PR. Your verified score will appear on the PR.')+'</p>',
       '<div class="cfg-submit-actions"><button type="button" class="btn btn-gold" id="cfg-submit-open">Submit a construction</button>',
-      '<button type="button" class="cfg-text-action" id="cfg-submit-quick">'+(challenge ? 'Challenge this size · Copy to agent' : 'Copy to my agent')+'</button></div>',
+      '<button type="button" class="btn btn-gold" id="cfg-submit-quick" aria-describedby="cfg-agent-help">Copy to Agent</button></div>',
+      '<p id="cfg-agent-help">'+(challenge ? 'Give your agent instructions to build and verify a construction for this size.' : 'Give your agent the verification instructions for this size.')+'</p>',
       '<p class="cfg-submit-status" role="status" data-main-status></p>',
       '<details class="cfg-submit-spec"><summary>JSON format</summary><p data-spec></p>',
       '<button type="button" class="cfg-text-action" data-sample>Download the verified Base</button> · <a data-manual>Submission guide</a></details>',

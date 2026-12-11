@@ -5,7 +5,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23182748'/%3E%3Cpath d='M20 4L24 16L36 20L24 24L20 36L16 24L4 20L16 16Z' fill='%23f6ce62'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Math Witness · Math Construction Benchmark</title>
-<link rel="stylesheet" href="./atlas.css?v=3d4c8396422f">
+<link rel="stylesheet" href="./atlas.css?v=4919d212bb3b">
 </head>
 <body data-config-pilot="config-pilot.json" data-official="atlas-live.json" data-snapshot="pilot.sample.json">
 <header class="nav">
@@ -28,6 +28,15 @@
       <p class="kicker">Math-Construction Benchmark</p>
       <h1>Mathematical constructions<br>in the problem atlas</h1>
       <p class="lede">Browse <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. Each constellation shows the structure of a verified construction.</p>
+      <div class="hero-agent" data-agent-entry hidden>
+        <div class="agent-actions">
+          <button type="button" class="btn btn-gold" data-agent-copy aria-describedby="agent-entry-help">Copy to Agents</button>
+          <button type="button" class="link-btn" data-agent-preferences aria-haspopup="dialog">Set preferences</button>
+        </div>
+        <p id="agent-entry-help">Give your agent instructions to choose one open size and build a construction.</p>
+        <p role="status" data-agent-status></p>
+        <textarea data-agent-manual aria-label="Task instructions to copy" rows="4" readonly hidden></textarea>
+      </div>
       <div class="hero-actions">
         <button type="button" class="btn btn-gold" data-tour>Explore the constructions →</button>
         <a class="btn btn-ghost" href="#catalogue" data-direct-table>Browse as a table</a>
@@ -157,8 +166,8 @@
 <script src="./atlas-math.js?v=037effb8a0e2"></script>
 <script src="./official-witness.js?v=47fcd6ea566e"></script>
 <script src="./config-pilot.js?v=2467a579d918"></script>
-<script src="./agent-picker.js?v=973f44833d3d"></script>
-<script src="./config-submission.js?v=e20f265724eb"></script>
+<script src="./agent-picker.js?v=408f48e80cdc"></script>
+<script src="./config-submission.js?v=b2f65f9ac998"></script>
 <script src="./public-atlas.js?v=74f0e8beb5f8"></script>
 <script src="./atlas.js?v=ab45c7e356b5"></script>
 </body>

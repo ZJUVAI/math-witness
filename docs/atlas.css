@@ -38,6 +38,13 @@ button{font:inherit;cursor:pointer}
 .lede b{color:#fff}
 .lede code{background:rgba(255,255,255,.12);color:#fff}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.hero-agent{margin-top:20px}
+.hero-agent .agent-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px}
+.hero-agent .link-btn{min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.hero-agent p{margin:6px 0 0;color:var(--star);font-size:14px}
+.hero-agent [role=status]:empty{display:none}
+.hero-agent textarea{width:100%;margin-top:6px;font:inherit}
+.hero-agent:not([hidden])+.hero-actions{margin-top:14px}
 .hint{margin-top:18px;font-size:13.5px;color:rgba(238,243,255,.68)}
 .hint b{color:var(--gold);font-weight:600}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;text-decoration:none;font-weight:600;font-size:15px;transition:transform .2s var(--ease),background-color .2s,border-color .2s}
