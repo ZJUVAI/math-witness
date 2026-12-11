@@ -1,8 +1,8 @@
-R42 · 无正方形的格点集合
+R42 · Square-free grids
 
 Development range (inclusive): 37–94. Public practice n: 37, 38, 39. The five scoring sizes are private.
 
-Maximize the objective. R42 前 n 格点中禁止平行或旋转的正方形。 Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n. Subtract 1 from each returned label to get i.
+Maximize the objective. R42 Front n squares in grid dots that are prohibited to parallel or rotate. Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n. Subtract 1 from each returned label to get i.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

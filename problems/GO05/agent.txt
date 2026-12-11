@@ -1,8 +1,8 @@
-GO05 · 三度上限图的最小直径与平均距离
+GO05 · Low-diameter cubic graphs
 
 Development range (inclusive): 50–144. Public practice n: 66, 86, 106. The five scoring sizes are private.
 
-Minimize the objective. 在 n 个顶点的简单连通无向图上限制最大度不超过三，先最小化直径，再最小化无序点对距离之和。 Return bare list of distinct edges [u,v] with 0<=u<v<n. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Minimize the objective. Yes n Simple connection of a vertex does not exceed the maximum limit on the map, minimise the diameter and minimize the sum of the distance between the unsequenced points. Return bare list of distinct edges [u,v] with 0<=u<v<n. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

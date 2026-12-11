@@ -538,3 +538,12 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
 .agent-picker ul{padding:0;list-style:none}
 .agent-picker li{border-top:1px solid var(--line);padding-top:.55rem}
 .agent-picker li span{color:var(--ink2);font-size:.8rem;overflow-wrap:anywhere}
+
+.math-display{display:block;margin:.65rem 0;max-width:100%;overflow-x:auto;padding:.15rem 0}
+.math-display math{font-size:1.08em}.math-inline math{font-size:1em}
+.cfg-definition,.cfg-study,.cfg-results{min-width:0}
+.cfg-submit-actions,.hero-actions{flex-wrap:wrap}
+.cfg-result .cfg-who{overflow-wrap:anywhere}
+@media(max-width:660px){.hero h1{font-size:clamp(2.1rem,8vw,3rem)}.hero .lede{max-width:38ch}.nav-links{overflow-x:auto;white-space:nowrap}.cfg-options .tabs{flex-wrap:wrap}}
+
+@media (max-width: 660px) { .tools { min-width: 0; max-width: 100%; } .tools .tabs { flex-wrap: wrap; max-width: 100%; } .tools label { max-width: 100%; } .tools select { min-width: 0; max-width: 100%; } }

@@ -1,4 +1,4 @@
-EG07 · 无四圈图最大边数
+EG07 · Graphs without a four-cycle
 
 Development range (inclusive): 48–180. Public practice n: 6, 10, 15. The five scoring sizes are private.
 

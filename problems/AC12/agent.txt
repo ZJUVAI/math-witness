@@ -1,4 +1,4 @@
-AC12 · 最小和集乘积集规模
+AC12 · Sum–product tradeoff
 
 Development range (inclusive): 20–93. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

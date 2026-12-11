@@ -1,8 +1,8 @@
-R54 · 无正臂十字格点集
+R54 · Equal-arm crosses
 
 Development range (inclusive): 65–170. Public practice n: 65, 66, 67. The five scoring sizes are private.
 
-Maximize the objective. R54 按排列逐点加入，若形成中心与四个轴向等长正整数臂端共五点则跳过，最大化保留点数。 Return a flat Python list of integers encoding a permutation of 0..n-1. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n.
+Maximize the objective. R54 Add by point in order, and maximize the number of points reserved if the centre is formed with a total of five points equal to four axes integer arms. Return a flat Python list of integers encoding a permutation of 0..n-1. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

@@ -1,8 +1,8 @@
-R17 · Chowla 余弦和
+R17 · Chowla cosine sums
 
 Development range (inclusive): 24–69. Public practice n: 24, 25, 26. The five scoring sizes are private.
 
-Minimize the objective. R17 在 5n 个等距角上选 1..n 中一半频率，最大化最小余弦和。目标等价于最小化其相反数。 Return a flat Python list of integers encoding n signs with exactly floor(n/2) entries +1, all other entries -1. Use integer sine and cosine tables round(1e6*f(2*pi*j/m)) for m roots. Fourier coefficients are indexed from 0. Positive signs select frequencies 1..n.
+Minimize the objective. R17 Yes 5n Quadrant selection 1..n Half the frequency, maximize the minimum cosine sum. The target is equal to minimize its opposite number. Return a flat Python list of integers encoding n signs with exactly floor(n/2) entries +1, all other entries -1. Use integer sine and cosine tables round(1e6*f(2*pi*j/m)) for m roots. Fourier coefficients are indexed from 0. Positive signs select frequencies 1..n.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

@@ -1,4 +1,4 @@
-CT09 · 距离n减一的排列码
+CT09 · Permutation codes
 
 Development range (inclusive): 10–48. Public practice n: 3, 4, 5. The five scoring sizes are private.
 

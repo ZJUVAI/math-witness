@@ -1,4 +1,4 @@
-PK06 · 容纳半径一至n圆盘的最小圆
+PK06 · Consecutive-radius disks
 
 Development range (inclusive): 16–105. Public practice n: 3, 5, 8. The five scoring sizes are private.
 

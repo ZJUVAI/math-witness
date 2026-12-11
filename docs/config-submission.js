@@ -7,7 +7,7 @@ const configSubmission = (() => {
     // First validate the original JSON syntax. Parse a second copy with integer
     // tokens quoted so the preview retains their exact digits on older browsers.
     try { JSON.parse(text); }
-    catch { throw new Error('文件不是有效的 JSON，请检查括号、引号和逗号。'); }
+    catch { throw new Error('Invalid JSON. Check brackets, quotation marks and commas.'); }
     const keyStack = [];
     const exact = text.replace(/[{}]|"(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[Ee][+-]?\d+)?/g,
       (token, offset) => {
@@ -19,12 +19,12 @@ const configSubmission = (() => {
           if (text[pos] === ':') {
             const keys = keyStack.at(-1);
             const key = JSON.parse(token);
-            if (keys.has(key)) throw new Error('构造中有重复的 JSON 字段。');
+            if (keys.has(key)) throw new Error('Duplicate JSON key.');
             keys.add(key);
           }
           return token;
         }
-        if (!/^-?\d{1,64}$/.test(token)) throw new Error('数值须为整数或精确分数字符串，每部分最多 64 位。');
+        if (!/^-?\d{1,64}$/.test(token)) throw new Error('Use integers or exact fractions with at most 64 digits per component.');
         return '"' + token + '"';
       });
     const data = JSON.parse(exact);
@@ -33,26 +33,26 @@ const configSubmission = (() => {
     const keys = new Set(Object.keys(data || {}));
     if (family==='R52') {
       if (keys.size!==1 || !Array.isArray(data.signs) || data.signs.length!==n ||
-          !JSON.parse(text).signs.every(v=>v===1 || v===-1)) throw Error('signs 需要 n 个 ±1 整数。');
-      return n+' 个符号';
+          !JSON.parse(text).signs.every(v=>v===1 || v===-1)) throw Error('Provide exactly n integer signs, each +1 or −1.');
+      return n+' signs';
     }
     if (family==='DG07') {
       if ([...keys].some(k=>!['points','minimal_polynomial','isolating_interval'].includes(k)) ||
           keys.has('minimal_polynomial')!==keys.has('isolating_interval') ||
-          !Array.isArray(data.points) || data.points.length!==n) throw Error('points 需要恰好 n 个平面点；两个数域字段必须同时给出。');
+          !Array.isArray(data.points) || data.points.length!==n) throw Error('Provide exactly n planar points. Include both algebraic-field parameters together.');
       if (!data.points.every(p=>{
         const pair=Array.isArray(p) ? p : p && Object.keys(p).length===2 ? [p.x,p.y] : [];
         return pair.length===2 && pair.every(v=>Array.isArray(v) ? v.length && v.every(scalar) : scalar(v));
-      })) throw Error('点坐标须为精确标量或有理系数数组。');
-      return n+' 个平面点';
+      })) throw Error('Use exact scalar coordinates or arrays of rational coefficients.');
+      return n+' planar points';
     }
     if (!data || keys.size !== 2 || !keys.has('R') || !keys.has('centers') ||
         !scalar(data.R) || !Array.isArray(data.centers))
-      throw new Error('构造须包含外接圆半径 R 和圆心数组 centers。');
+      throw new Error('Provide R and a centers array.');
     if (data.centers.length !== n)
-      throw new Error('当前档需要 ' + n + ' 个圆心，文件中有 ' + data.centers.length + ' 个。');
+      throw new Error('Expected '+n+' centers; found '+data.centers.length+'.');
     if (!data.centers.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(scalar)))
-      throw new Error('每个圆心须为 [x,y]，坐标使用整数或精确分数字符串。');
+      throw new Error('Each center must be [x, y]. Use integers or exact rational strings.');
     return data.R;
   }
 
@@ -63,7 +63,7 @@ const configSubmission = (() => {
       if (/^https?:\/\//i.test(value) && !/[\s\x00-\x1f\x7f]/.test(value) && value.length <= 2000 &&
           !url.username && !url.password && url.hostname) return value;
     } catch { /* Show the same inline validation for all invalid URLs. */ }
-    throw new Error('请填写完整的公开来源网址（http 或 https）。');
+    throw new Error('Enter a full public source URL starting with http or https.');
   }
 
   function shellArg(value) {
@@ -80,17 +80,14 @@ const configSubmission = (() => {
     const source = publicSource(draft.source.trim());
     if (source) helperArgs.push('--source', source);
     if (draft.reproduction) helperArgs.push('--reproduction');
-    const checkout = local ? '当前工作区的 math-witness-json-pilot/math-witness-public（或本地的 math-witness-public 工作副本）'
-                           : 'ZJUVAI/math-witness 的本地工作副本';
-    const guide = local ? '本地试点分支根目录的 join.txt'
+    const guide = local ? 'join.txt in the local rehearsal checkout'
       : 'https://raw.githubusercontent.com/ZJUVAI/math-witness/refs/heads/feature/per-config-json/join.txt';
-    const lines = ['请先读取 ' + guide + '，按其中的 Math Witness 参与说明操作。',
-      '本次只处理 ' + feed.family_id + ' 的 n = ' + cfg.n + ' 档（' + cfg.id + '），协议 ' + feed.protocol_version + '。',
-      '在' + checkout + '的 feature/per-config-json 分支根目录进行本地复验。已有构造时，保留原始 JSON 字节并用实际路径替换下方的 construction.json。'];
-    if (!draft.file && !draft.sha) lines.push('如尚无构造，先确认我是否授权你求解这一档。');
-    if (draft.sha) lines.push('先核对原文件 SHA-256 为 ' + draft.sha + '。');
-    lines.push(helperArgs.map(shellArg).join(' ') + ' --dry-run',
-      localProtocol(feed) ? '请返回本地验收结果，本版本仅供本地试点。' : '告诉我本地复验结果。我明确确认发布后，用本人已登录的 GitHub 账号将 --dry-run 改为 --submit，返回这次的 PR 链接。');
+    const lines = ['Read '+guide+'.', 'Work on '+feed.family_id+', n = '+cfg.n+' ('+cfg.id+'), protocol '+feed.protocol_version+'.',
+      (local ? 'Use math-witness-json-pilot/math-witness-public or your local rehearsal checkout. ' : '') + 'At the root of the feature/per-config-json checkout, preserve the original JSON bytes and replace construction.json with its actual path.'];
+    if (!draft.file && !draft.sha) lines.push('If you do not have a construction, confirm permission to solve this configuration first.');
+    if (draft.sha) lines.push('Verify the original file SHA-256: '+draft.sha+'.');
+    lines.push(helperArgs.map(shellArg).join(' ')+' --dry-run',
+      localProtocol(feed) ? 'Return the local verification result. This protocol is archived.' : 'Report the local result. Only after explicit permission, replace --dry-run with --submit and return the PR link.');
     return lines.join('\n');
   }
 
@@ -105,24 +102,24 @@ const configSubmission = (() => {
     const previousFocus = restore && previous.focus;
     previous?.dispose();
     host.innerHTML = [
-      '<h3>提交你的构造</h3><p>'+(localProtocol(feed) ? '本地试点。选择本档 JSON，可交给 Agent 离线复验。' : '拖入本档 JSON，交给你的 Agent 发起 PR。评测结果会回到这条 PR。')+'</p>',
-      '<div class="cfg-submit-actions"><button type="button" class="btn btn-gold" id="cfg-submit-open">提交本档构造</button>',
-      '<button type="button" class="cfg-text-action" id="cfg-submit-quick">'+(challenge ? '挑战本档 · 复制给 Agent' : '复制给我的 Agent')+'</button></div>',
+      '<h3>Submit your construction</h3><p>'+(localProtocol(feed) ? 'Select a JSON file for offline verification.' : 'Choose your JSON file to prepare a PR. Your verified score will appear on the PR.')+'</p>',
+      '<div class="cfg-submit-actions"><button type="button" class="btn btn-gold" id="cfg-submit-open">Submit a construction</button>',
+      '<button type="button" class="cfg-text-action" id="cfg-submit-quick">'+(challenge ? 'Challenge this size · Copy to agent' : 'Copy to my agent')+'</button></div>',
       '<p class="cfg-submit-status" role="status" data-main-status></p>',
-      '<details class="cfg-submit-spec"><summary>查看 JSON 格式</summary><p data-spec></p>',
-      '<button type="button" class="cfg-text-action" data-sample>下载本档 Base 示例</button> · <a data-manual>手动投稿说明</a></details>',
+      '<details class="cfg-submit-spec"><summary>JSON format</summary><p data-spec></p>',
+      '<button type="button" class="cfg-text-action" data-sample>Download the verified Base</button> · <a data-manual>Submission guide</a></details>',
       '<dialog class="cfg-upload" aria-labelledby="cfg-upload-title"><header><div><p data-context></p>',
-      '<h3 id="cfg-upload-title">提交本档构造</h3></div><button class="close" type="button" data-upload-back aria-label="返回题卡">×</button></header>',
-      '<div class="cfg-upload-body"><label class="cfg-drop">拖入 JSON 或选择文件',
-      '<input id="cfg-upload-file" type="file" accept=".json,application/json"><small>最多 1 MiB</small></label>',
+      '<h3 id="cfg-upload-title">Submit a construction</h3></div><button class="close" type="button" data-upload-back aria-label="Back to problem">×</button></header>',
+      '<div class="cfg-upload-body"><label class="cfg-drop">Drop a JSON file or browse',
+      '<input id="cfg-upload-file" type="file" accept=".json,application/json"><small>Maximum 1 MiB</small></label>',
       '<p class="cfg-check" role="status" data-check></p><details class="cfg-submit-spec" data-preview hidden>',
-      '<summary>预览原始 JSON</summary><pre></pre></details>',
-      '<label class="cfg-source">公开来源（选填）<input id="cfg-upload-source" type="url" placeholder="https://" maxlength="2000"></label>',
-      '<label class="cfg-repro"><input id="cfg-upload-repro" type="checkbox">原样复现本档 Base</label>',
-      '<p class="cfg-check" data-repro-note hidden>提交助手会引用本档 Base 的公开来源。</p>',
-      '<button type="button" class="btn btn-gold" id="cfg-upload-copy">复制给我的 Agent</button>',
+      '<summary>Preview original JSON</summary><pre></pre></details>',
+      '<label class="cfg-source">Public source URL (optional)<input id="cfg-upload-source" type="url" placeholder="https://" maxlength="2000"></label>',
+      '<label class="cfg-repro"><input id="cfg-upload-repro" type="checkbox">Exact replication of this Base</label>',
+      '<p class="cfg-check" data-repro-note hidden>The helper will cite the published Base.</p>',
+      '<button type="button" class="btn btn-gold" id="cfg-upload-copy">Copy to my agent</button>',
       '<p class="cfg-submit-status" role="status" data-upload-status></p>',
-      '<label class="cfg-prompt" hidden>请手动复制这段指令<textarea readonly rows="5" id="cfg-copy-text"></textarea></label>',
+      '<label class="cfg-prompt" hidden>Please copy this instruction manually<textarea readonly rows="5" id="cfg-copy-text"></textarea></label>',
       '</div></dialog>'
     ].join('');
     const el = selector => host.querySelector(selector);
@@ -165,14 +162,14 @@ const configSubmission = (() => {
     }
     async function readFile(file) {
       const current = ++ticket;
-      Object.assign(draft,{file, raw:'', sha:'', ready:false, pending:true, message:'正在检查文件…'});
+      Object.assign(draft,{file, raw:'', sha:'', ready:false, pending:true, message:'Checking file…'});
       hideCopy(); preview.open = false; showCheck();
       try {
-        if (!file || file.size > limit) throw new Error('请选择一个不超过 1 MiB 的构造文件。');
+        if (!file || file.size > limit) throw new Error('Choose a JSON file no larger than 1 MiB.');
         const bytes = await file.arrayBuffer();
         let raw;
         try { raw = new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes); }
-        catch { throw new Error('请使用 UTF-8 编码保存 JSON 文件。'); }
+        catch { throw new Error('Save the JSON file as UTF-8.'); }
         const value = inspect(raw,cfg.n,feed.family_id);
         let sha = '';
         if (globalThis.crypto?.subtle) {
@@ -181,7 +178,7 @@ const configSubmission = (() => {
         }
         if (!live() || current !== ticket) return;
         Object.assign(draft,{raw,sha,ready:true,pending:false,
-          message:file.name + ' · ' + (feed.family_id==='PK06' ? cfg.n+' 个圆心 · R = '+value : value) + '。文件格式通过，数学约束由提交助手复验。'});
+          message:file.name + ' · ' + (feed.family_id==='PK06' ? cfg.n+' disks · R = '+value : value) + '. File format checked. The local submission helper verifies the mathematical constraints.'});
       } catch (err) {
         if (!live() || current !== ticket) return;
         Object.assign(draft,{ready:false,pending:false,message:err.message});
@@ -208,7 +205,7 @@ const configSubmission = (() => {
       }
       if (!live()) return;
       if (copied) {
-        (fromDialog ? status : mainStatus).textContent = !fromDialog && challenge ? '已复制本档挑战说明。' : '已复制。粘贴到你的 Agent；已有构造时一并附上原始 JSON。';
+        (fromDialog ? status : mainStatus).textContent = !fromDialog && challenge ? 'Configuration instructions copied.' : 'Instructions copied. Paste them into your agent and attach your original JSON file.';
       } else {
         setDialog(true); fallback.hidden = false;
         const field = el('#cfg-copy-text');
@@ -234,7 +231,7 @@ const configSubmission = (() => {
       if (files.length === 1) readFile(files[0]);
       else {
         ticket++;
-        Object.assign(draft,{file:null,ready:false,pending:false,raw:'',sha:'',message:'请每次拖入一个构造文件。'});
+        Object.assign(draft,{file:null,ready:false,pending:false,raw:'',sha:'',message:'Please drag one construction file at a time.'});
         hideCopy(); showCheck();
       }
     };

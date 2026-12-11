@@ -1,8 +1,8 @@
-R06 · 无等比与无等差三元组
+R06 · Two progression constraints
 
 Development range (inclusive): 69–200. Public practice n: 69, 70, 71. The five scoring sizes are private.
 
-Maximize the objective. R06 选 1..n 的最大子集。非平凡等差三元组和整数等比三元组同时禁止。 Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates.
+Maximize the objective. R06 Select 1..n Max subset. Unusual equals 3-dollar and integers equal to 3-dollar groups are also prohibited. Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

@@ -1,20 +1,19 @@
 {
   "schema_version": 1,
-  "revision": "1746b7176cbf017c99e7523ab755fb03511ad1f6081cbc8716149639b598bfca",
+  "revision": "b7c0e5e15cf611c543962ede9c403f369e4371099d6540400e88977767f2ce06",
   "configurations": [
     {
-      "name": "不等圆装填",
+      "name": "Packing unequal disks",
       "tags": [
-        "几何",
-        "圆盘",
-        "装填",
-        "连续优化",
-        "局部搜索",
-        "packing"
+        "geometry",
+        "disks",
+        "packing",
+        "continuous optimization",
+        "local search"
       ],
-      "idea": "可以从一个可行装填出发，移动边缘圆盘并收紧外圆。",
-      "definition": "将半径 1 到 n 的圆盘装入以原点为圆心的外圆，最小化外接半径 R。允许相切，圆盘内部不得相交。",
-      "format": "顶层为 R 和 centers。按半径 1 到 n 顺序给出 n 对圆心坐标。数值用整数或精确有理数字符串，每个分子、分母最多 64 位。",
+      "idea": "Move disks near the boundary of a feasible packing and try to reduce its enclosing radius.",
+      "definition": "Enclose disks of radii 1 through n in the smallest circle centered at the origin. Disks may touch, but their interiors must be disjoint.",
+      "format": "Use the keys R and centers. List n pairs of coordinates in increasing order of disk radius. Use integers or exact rational strings, with at most 64 digits per numerator or denominator.",
       "family_id": "PK06",
       "version": "pk06-json-v4",
       "config_id": "n-181",
@@ -26,18 +25,17 @@
       "brief": "PK06/pk06-json-v4/n-181/agent.txt"
     },
     {
-      "name": "不等圆装填",
+      "name": "Packing unequal disks",
       "tags": [
-        "几何",
-        "圆盘",
-        "装填",
-        "连续优化",
-        "局部搜索",
-        "packing"
+        "geometry",
+        "disks",
+        "packing",
+        "continuous optimization",
+        "local search"
       ],
-      "idea": "可以从一个可行装填出发，移动边缘圆盘并收紧外圆。",
-      "definition": "将半径 1 到 n 的圆盘装入以原点为圆心的外圆，最小化外接半径 R。允许相切，圆盘内部不得相交。",
-      "format": "顶层为 R 和 centers。按半径 1 到 n 顺序给出 n 对圆心坐标。数值用整数或精确有理数字符串，每个分子、分母最多 64 位。",
+      "idea": "Move disks near the boundary of a feasible packing and try to reduce its enclosing radius.",
+      "definition": "Enclose disks of radii 1 through n in the smallest circle centered at the origin. Disks may touch, but their interiors must be disjoint.",
+      "format": "Use the keys R and centers. List n pairs of coordinates in increasing order of disk radius. Use integers or exact rational strings, with at most 64 digits per numerator or denominator.",
       "family_id": "PK06",
       "version": "pk06-json-v4",
       "config_id": "n-185",
@@ -49,18 +47,17 @@
       "brief": "PK06/pk06-json-v4/n-185/agent.txt"
     },
     {
-      "name": "不等圆装填",
+      "name": "Packing unequal disks",
       "tags": [
-        "几何",
-        "圆盘",
-        "装填",
-        "连续优化",
-        "局部搜索",
-        "packing"
+        "geometry",
+        "disks",
+        "packing",
+        "continuous optimization",
+        "local search"
       ],
-      "idea": "可以从一个可行装填出发，移动边缘圆盘并收紧外圆。",
-      "definition": "将半径 1 到 n 的圆盘装入以原点为圆心的外圆，最小化外接半径 R。允许相切，圆盘内部不得相交。",
-      "format": "顶层为 R 和 centers。按半径 1 到 n 顺序给出 n 对圆心坐标。数值用整数或精确有理数字符串，每个分子、分母最多 64 位。",
+      "idea": "Move disks near the boundary of a feasible packing and try to reduce its enclosing radius.",
+      "definition": "Enclose disks of radii 1 through n in the smallest circle centered at the origin. Disks may touch, but their interiors must be disjoint.",
+      "format": "Use the keys R and centers. List n pairs of coordinates in increasing order of disk radius. Use integers or exact rational strings, with at most 64 digits per numerator or denominator.",
       "family_id": "PK06",
       "version": "pk06-json-v4",
       "config_id": "n-207",
@@ -72,18 +69,17 @@
       "brief": "PK06/pk06-json-v4/n-207/agent.txt"
     },
     {
-      "name": "不等圆装填",
+      "name": "Packing unequal disks",
       "tags": [
-        "几何",
-        "圆盘",
-        "装填",
-        "连续优化",
-        "局部搜索",
-        "packing"
+        "geometry",
+        "disks",
+        "packing",
+        "continuous optimization",
+        "local search"
       ],
-      "idea": "可以从一个可行装填出发，移动边缘圆盘并收紧外圆。",
-      "definition": "将半径 1 到 n 的圆盘装入以原点为圆心的外圆，最小化外接半径 R。允许相切，圆盘内部不得相交。",
-      "format": "顶层为 R 和 centers。按半径 1 到 n 顺序给出 n 对圆心坐标。数值用整数或精确有理数字符串，每个分子、分母最多 64 位。",
+      "idea": "Move disks near the boundary of a feasible packing and try to reduce its enclosing radius.",
+      "definition": "Enclose disks of radii 1 through n in the smallest circle centered at the origin. Disks may touch, but their interiors must be disjoint.",
+      "format": "Use the keys R and centers. List n pairs of coordinates in increasing order of disk radius. Use integers or exact rational strings, with at most 64 digits per numerator or denominator.",
       "family_id": "PK06",
       "version": "pk06-json-v4",
       "config_id": "n-219",
@@ -95,18 +91,17 @@
       "brief": "PK06/pk06-json-v4/n-219/agent.txt"
     },
     {
-      "name": "不等圆装填",
+      "name": "Packing unequal disks",
       "tags": [
-        "几何",
-        "圆盘",
-        "装填",
-        "连续优化",
-        "局部搜索",
-        "packing"
+        "geometry",
+        "disks",
+        "packing",
+        "continuous optimization",
+        "local search"
       ],
-      "idea": "可以从一个可行装填出发，移动边缘圆盘并收紧外圆。",
-      "definition": "将半径 1 到 n 的圆盘装入以原点为圆心的外圆，最小化外接半径 R。允许相切，圆盘内部不得相交。",
-      "format": "顶层为 R 和 centers。按半径 1 到 n 顺序给出 n 对圆心坐标。数值用整数或精确有理数字符串，每个分子、分母最多 64 位。",
+      "idea": "Move disks near the boundary of a feasible packing and try to reduce its enclosing radius.",
+      "definition": "Enclose disks of radii 1 through n in the smallest circle centered at the origin. Disks may touch, but their interiors must be disjoint.",
+      "format": "Use the keys R and centers. List n pairs of coordinates in increasing order of disk radius. Use integers or exact rational strings, with at most 64 digits per numerator or denominator.",
       "family_id": "PK06",
       "version": "pk06-json-v4",
       "config_id": "n-300",
@@ -118,20 +113,19 @@
       "brief": "PK06/pk06-json-v4/n-300/agent.txt"
     },
     {
-      "name": "平面单位距离",
+      "name": "Unit distances in the plane",
       "tags": [
-        "几何",
-        "离散几何",
-        "组合",
-        "图",
-        "单位距离",
-        "点集",
-        "局部搜索",
-        "unit distance"
+        "geometry",
+        "discrete geometry",
+        "combinatorics",
+        "graphs",
+        "unit distance",
+        "point sets",
+        "local search"
       ],
-      "idea": "可以从已有点集出发，替换贡献少的点，增加精确单位距离点对。",
-      "definition": "给出 n 个互不相同的平面点，最大化距离恰为 1 的无序点对数。",
-      "format": "顶层 points 含 n 个点。使用精确整数或有理数字符串。同一实数域内的代数坐标可用有理系数数组表示，另给低次项在前的 minimal_polynomial 和隔离一个实根的 isolating_interval。本地复验需要 SymPy。",
+      "idea": "Replace points with few unit-distance neighbors and look for an increase in the number of unit-distance pairs.",
+      "definition": "Choose n distinct points in the plane to maximize the number of unordered pairs exactly one unit apart.",
+      "format": "Supply n points under the points key. Use integers or exact rational strings. For coordinates in one real algebraic field, give rational coefficient arrays, minimal_polynomial in ascending degree order, and an isolating_interval containing exactly one real root. The local checker requires SymPy.",
       "family_id": "DG07",
       "version": "dg07-json-v1",
       "config_id": "n-104",
@@ -143,20 +137,19 @@
       "brief": "DG07/dg07-json-v1/n-104/agent.txt"
     },
     {
-      "name": "平面单位距离",
+      "name": "Unit distances in the plane",
       "tags": [
-        "几何",
-        "离散几何",
-        "组合",
-        "图",
-        "单位距离",
-        "点集",
-        "局部搜索",
-        "unit distance"
+        "geometry",
+        "discrete geometry",
+        "combinatorics",
+        "graphs",
+        "unit distance",
+        "point sets",
+        "local search"
       ],
-      "idea": "可以从已有点集出发，替换贡献少的点，增加精确单位距离点对。",
-      "definition": "给出 n 个互不相同的平面点，最大化距离恰为 1 的无序点对数。",
-      "format": "顶层 points 含 n 个点。使用精确整数或有理数字符串。同一实数域内的代数坐标可用有理系数数组表示，另给低次项在前的 minimal_polynomial 和隔离一个实根的 isolating_interval。本地复验需要 SymPy。",
+      "idea": "Replace points with few unit-distance neighbors and look for an increase in the number of unit-distance pairs.",
+      "definition": "Choose n distinct points in the plane to maximize the number of unordered pairs exactly one unit apart.",
+      "format": "Supply n points under the points key. Use integers or exact rational strings. For coordinates in one real algebraic field, give rational coefficient arrays, minimal_polynomial in ascending degree order, and an isolating_interval containing exactly one real root. The local checker requires SymPy.",
       "family_id": "DG07",
       "version": "dg07-json-v1",
       "config_id": "n-110",
@@ -168,20 +161,19 @@
       "brief": "DG07/dg07-json-v1/n-110/agent.txt"
     },
     {
-      "name": "平面单位距离",
+      "name": "Unit distances in the plane",
       "tags": [
-        "几何",
-        "离散几何",
-        "组合",
-        "图",
-        "单位距离",
-        "点集",
-        "局部搜索",
-        "unit distance"
+        "geometry",
+        "discrete geometry",
+        "combinatorics",
+        "graphs",
+        "unit distance",
+        "point sets",
+        "local search"
       ],
-      "idea": "可以从已有点集出发，替换贡献少的点，增加精确单位距离点对。",
-      "definition": "给出 n 个互不相同的平面点，最大化距离恰为 1 的无序点对数。",
-      "format": "顶层 points 含 n 个点。使用精确整数或有理数字符串。同一实数域内的代数坐标可用有理系数数组表示，另给低次项在前的 minimal_polynomial 和隔离一个实根的 isolating_interval。本地复验需要 SymPy。",
+      "idea": "Replace points with few unit-distance neighbors and look for an increase in the number of unit-distance pairs.",
+      "definition": "Choose n distinct points in the plane to maximize the number of unordered pairs exactly one unit apart.",
+      "format": "Supply n points under the points key. Use integers or exact rational strings. For coordinates in one real algebraic field, give rational coefficient arrays, minimal_polynomial in ascending degree order, and an isolating_interval containing exactly one real root. The local checker requires SymPy.",
       "family_id": "DG07",
       "version": "dg07-json-v1",
       "config_id": "n-111",
@@ -193,20 +185,19 @@
       "brief": "DG07/dg07-json-v1/n-111/agent.txt"
     },
     {
-      "name": "平面单位距离",
+      "name": "Unit distances in the plane",
       "tags": [
-        "几何",
-        "离散几何",
-        "组合",
-        "图",
-        "单位距离",
-        "点集",
-        "局部搜索",
-        "unit distance"
+        "geometry",
+        "discrete geometry",
+        "combinatorics",
+        "graphs",
+        "unit distance",
+        "point sets",
+        "local search"
       ],
-      "idea": "可以从已有点集出发，替换贡献少的点，增加精确单位距离点对。",
-      "definition": "给出 n 个互不相同的平面点，最大化距离恰为 1 的无序点对数。",
-      "format": "顶层 points 含 n 个点。使用精确整数或有理数字符串。同一实数域内的代数坐标可用有理系数数组表示，另给低次项在前的 minimal_polynomial 和隔离一个实根的 isolating_interval。本地复验需要 SymPy。",
+      "idea": "Replace points with few unit-distance neighbors and look for an increase in the number of unit-distance pairs.",
+      "definition": "Choose n distinct points in the plane to maximize the number of unordered pairs exactly one unit apart.",
+      "format": "Supply n points under the points key. Use integers or exact rational strings. For coordinates in one real algebraic field, give rational coefficient arrays, minimal_polynomial in ascending degree order, and an isolating_interval containing exactly one real root. The local checker requires SymPy.",
       "family_id": "DG07",
       "version": "dg07-json-v1",
       "config_id": "n-123",
@@ -218,20 +209,19 @@
       "brief": "DG07/dg07-json-v1/n-123/agent.txt"
     },
     {
-      "name": "平面单位距离",
+      "name": "Unit distances in the plane",
       "tags": [
-        "几何",
-        "离散几何",
-        "组合",
-        "图",
-        "单位距离",
-        "点集",
-        "局部搜索",
-        "unit distance"
+        "geometry",
+        "discrete geometry",
+        "combinatorics",
+        "graphs",
+        "unit distance",
+        "point sets",
+        "local search"
       ],
-      "idea": "可以从已有点集出发，替换贡献少的点，增加精确单位距离点对。",
-      "definition": "给出 n 个互不相同的平面点，最大化距离恰为 1 的无序点对数。",
-      "format": "顶层 points 含 n 个点。使用精确整数或有理数字符串。同一实数域内的代数坐标可用有理系数数组表示，另给低次项在前的 minimal_polynomial 和隔离一个实根的 isolating_interval。本地复验需要 SymPy。",
+      "idea": "Replace points with few unit-distance neighbors and look for an increase in the number of unit-distance pairs.",
+      "definition": "Choose n distinct points in the plane to maximize the number of unordered pairs exactly one unit apart.",
+      "format": "Supply n points under the points key. Use integers or exact rational strings. For coordinates in one real algebraic field, give rational coefficient arrays, minimal_polynomial in ascending degree order, and an isolating_interval containing exactly one real root. The local checker requires SymPy.",
       "family_id": "DG07",
       "version": "dg07-json-v1",
       "config_id": "n-127",

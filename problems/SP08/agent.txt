@@ -1,4 +1,4 @@
-SP08 · 单位球面内接多面体最大体积
+SP08 · Inscribed volume
 
 Development range (inclusive): 13–72. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

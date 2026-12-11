@@ -1,4 +1,4 @@
-DG07 · 平面单位距离点对最大数
+DG07 · Unit distances
 
 Development range (inclusive): 32–153. Public practice n: 5, 8, 12. The five scoring sizes are private.
 

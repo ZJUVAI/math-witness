@@ -1,4 +1,4 @@
-AC03 · 完整稀疏尺最少刻度数
+AC03 · Complete sparse rulers
 
 Development range (inclusive): 180–850. Public practice n: 10, 20, 40. The five scoring sizes are private.
 

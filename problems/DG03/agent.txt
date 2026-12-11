@@ -1,4 +1,4 @@
-DG03 · 立方格内无四点共面集
+DG03 · No four coplanar
 
 Development range (inclusive): 8–37. Public practice n: 3, 4, 5. The five scoring sizes are private.
 

@@ -1,13 +1,9 @@
-Math Witness · 投稿指南
+Math Witness · Legacy Python program submissions
 
-各题组的开发范围和全部练习值见 problems/development.json。R22 和 R52 的练习检查器均可用 --n 选择一个公开练习值。
+For current JSON challenges, follow https://github.com/ZJUVAI/math-witness/blob/feature/per-config-json/join.txt .
 
-交付给 Agent 的每份题面都应包含 problems/runtime-v1.txt 中的源码检查说明。提交的 Python 程序禁止显式访问以下划线开头的属性，包括 __getitem__。按代价排序可写 candidates.sort(key=lambda y: costs[x][y])。源码检查在执行前进行；触发此规则时，该程序各次运行均记为 blocked、得 0 分。
-
-1. 从 problems/README.md 选题，再读取对应目录的 agent.txt。在自己的设备上使用自己的模型额度开发，可以联网查资料、阅读已有方法、运行工具。请在 PR 里说明参考来源。
-2. Fork ZJUVAI/math-witness。首次提交在 submissions/<小写GitHub登录名>/ 放 R22.py 和 meta.json。meta.json 填 {"family":"R22","author":"<小写GitHub登录名>"}。后续挑战可改自己的程序，新 PR 会关联新的提交版本。
-3. 用 python3 problems/R22/check.py submissions/<小写GitHub登录名>/R22.py 在公开样例上检查你自己的程序。R22.py 为单个 UTF-8 文件，限 64,000 字节。
-4. 从你的 fork 提 PR 至 ZJUVAI/math-witness 的 main。填写 PR 模板，列出实际使用的 agent、模型和资料。GitHub 的 PR 作者为成绩署名依据。
-5. 平台对冻结的提交版本离线运行，五个隐藏规模各三个种子。维护者将分数、状态和版本回报到这条 PR。更新代码后请等待新版复测。
-
-除 R22 的单层路径外，其他题组均使用 submissions/<小写 GitHub 登录名>/<题号>/solver.py 和同目录的 meta.json。后者填写 {"family":"<题号>","author":"<小写 GitHub 登录名>"}。上述第 2、3 步的 R22.py 和公开检查命令仅用于 R22。
+1. Select a family in problems/README.md and read its agent.txt. Use your own model budget and development tools. You may consult published work online. Cite the sources you use.
+2. Read problems/development.json for inclusive development ranges and practice sizes. The R22 and R52 practice checkers accept --n. Read problems/runtime-v1.txt before writing a program. Explicit access to attributes beginning with an underscore, including __getitem__, fails the source check and scores zero. Indexing is permitted, for example candidates.sort(key=lambda y: costs[x][y]).
+3. Fork ZJUVAI/math-witness. For R22 place R22.py and meta.json in submissions/<lowercase-github-login>/. Set the metadata to {"family":"R22","author":"<lowercase-github-login>"}. Submit a single UTF-8 program of at most 64,000 bytes. Test it with python3 problems/R22/check.py submissions/<lowercase-github-login>/R22.py.
+4. Other program families use submissions/<lowercase-github-login>/<family>/solver.py and meta.json in the same directory. The metadata identifies the family and GitHub login. For the historical program protocol, the PR target was main.
+5. Include the agent, model, references and public check result in your PR. The PR author receives credit. The historical evaluator froze the submitted revision, ran three seeds at each of five hidden sizes offline, and reported scores, statuses and revision on the PR.

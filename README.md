@@ -1,15 +1,11 @@
 # Math Witness
 
-用一份程序生成可以独立验证的数学构造。参与者使用自己的 agent 和模型额度开发，平台对同一份 Python 源码离线复测。
+Math Witness evaluates concrete mathematical constructions. Open the [problem atlas](https://zjuvai.cn/math-witness/) to browse 100 families, inspect constructions and see verified results. The current challenges are packing unequal disks (PK06) and unit distances in the plane (DG07), each at five public sizes.
 
-- [打开 Math Witness 星图、构造和榜单](https://zjuvai.cn/math-witness/)
-- [全部开放题组与题面](problems/README.md)
-- [参与投稿](join.txt)
-- [各题组的开发范围和公开练习值](problems/development.json)（`range` 含两端，`practice` 列出练习用的 `n`）。官方 Sol 与社区投稿共用这份参数表。开放投稿的题目见下方题面。
-- [R52 定重循环差分能量题面](problems/R52/agent.txt)
-- [R22 图带宽题面](problems/R22/agent.txt)
-- [公开练习检查器](problems/R22/check.py)
+## Submit a construction
 
-正式五档都在对应题组的 `range` 内。部分题组另外提供范围外的小例子或边界例子，方便用 `practice` 调试。练习值均与正式五档错开。
+Choose one size and submit its JSON construction from your own GitHub fork. The evaluator checks feasibility and computes the objective independently. Read the [current participant guide](https://github.com/ZJUVAI/math-witness/blob/feature/per-config-json/join.txt) or [browse open configurations](docs/discovery/catalog.json).
 
-PR 反馈包含提交版本、五档成绩、胜平负与失败数。单题榜按同一评测版本下每位 GitHub 作者最佳的已接受程序排序，全部已接受程序保留在历史中。试点结果在 PR 中回报。
+## Legacy program benchmark
+
+The [program catalog](problems/README.md), [development ranges and practice sizes](problems/development.json), and [runtime rules](problems/runtime-v1.txt) describe the earlier Python benchmark. See the [legacy guide](join.txt) and the public examples for [R22 graph bandwidth](problems/R22/agent.txt) and [R52 cyclic difference energy](problems/R52/agent.txt).

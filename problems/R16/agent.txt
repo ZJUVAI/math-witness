@@ -1,8 +1,8 @@
-R16 · Littlewood 多项式峰值
+R16 · Littlewood peak
 
 Development range (inclusive): 24–69. Public practice n: 24, 25, 26. The five scoring sizes are private.
 
-Minimize the objective. R16 在 4n 次单位根上最小化系数 ±1 多项式的最大模平方。用定点整数表计算。 Return a flat Python list of integers encoding n signs, each -1 or 1. Use integer sine and cosine tables round(1e6*f(2*pi*j/m)) for m roots. Fourier coefficients are indexed from 0.
+Minimize the objective. R16 Yes 4n Subunit root minimization factor ±1 Maximum square of multiple formulas. Calculated using the fixed-point integer table. Return a flat Python list of integers encoding n signs, each -1 or 1. Use integer sine and cosine tables round(1e6*f(2*pi*j/m)) for m roots. Fourier coefficients are indexed from 0.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

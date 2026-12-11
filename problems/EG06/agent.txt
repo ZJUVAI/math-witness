@@ -1,4 +1,4 @@
-EG06 · 直径至多二的度直径图
+EG06 · Degree–diameter graphs
 
 Development range (inclusive): 5–25. Public practice n: 3, 4, 5. The five scoring sizes are private.
 

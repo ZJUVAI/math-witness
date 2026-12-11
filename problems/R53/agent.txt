@@ -1,8 +1,8 @@
-R53 · 二元序列时频相关峰
+R53 · Time–frequency correlations
 
 Development range (inclusive): 21–49. Public practice n: 21, 22, 23. The five scoring sizes are private.
 
-Minimize the objective. R53 对每个时移 d=1..n−1 和 k=0..n−1，计算乘积串 w[j]w[j+d] 的 n 点离散傅里叶变换，最小化最大模平方。用百万倍定点三角表。 Return a flat Python list of integers encoding n signs, each -1 or 1. Use integer sine and cosine tables round(1e6*f(2*pi*j/m)) for m roots. Fourier coefficients are indexed from 0.
+Minimize the objective. R53 Move every time d=1..n−1 and k=0..n−1, Calculating a Multiplier Thread w[j]w[j+d] It’s n Point-Segregation Fourier to minimize the maximum squared. A million-fold Triangular Table. Return a flat Python list of integers encoding n signs, each -1 or 1. Use integer sine and cosine tables round(1e6*f(2*pi*j/m)) for m roots. Fourier coefficients are indexed from 0.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

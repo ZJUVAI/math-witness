@@ -1,4 +1,4 @@
-DG11 · 方格内无等腰三角形点集
+DG11 · No isosceles triples
 
 Development range (inclusive): 12–66. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

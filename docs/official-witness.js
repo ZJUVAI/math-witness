@@ -104,7 +104,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
           !points.every(point => Array.isArray(point) && point.length === 2 &&
             point.every(value => Number.isFinite(scalar(value))))) return false;
       fitPoints(points.map(point => point.map(scalar))).forEach(point => dot(...point));
-      note='亮点表示公开构造中的二维点，横纵轴采用相同尺度。';
+      note='Points use the coordinates in the submitted construction. Both axes use the same scale.';
       return true;
     }
     if (view === 'binary_matrix') {
@@ -113,14 +113,14 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
       if (!Array.isArray(matrix) || !width ||
           !matrix.every(row => Array.isArray(row) && row.length === width && row.every(value => value === 0 || value === 1))) return false;
       signMatrix(matrix);
-      note='按原行列排列，蓝格为 1，暗格为 0。';
+      note='Rows and columns follow the submitted matrix. Blue cells are 1 and dark cells are 0.';
       return true;
     }
     if (view === 'integer_set') {
       const values = list('elements');
       if (!Array.isArray(values) || !values.length || !values.every(Number.isSafeInteger)) return false;
       subsets(values,values.reduce((a,b)=>Math.min(a,b)),values.reduce((a,b)=>Math.max(a,b)));
-      note='亮点按实际数值等比例排列。';
+      note='Positions on the number line are proportional to the submitted values.';
       return true;
     }
     return false;
@@ -149,7 +149,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
       dot(...point(node,index),color,.008+.012*magnitude(value)/maxMagnitude);
     });
     aspect=2.2;
-    note='构造数据结构图。蓝点表示容器，连线表示包含关系。数值的绝对值越大，点越大，负数用珊瑚色。图中最多绘制 48 项，目标值取自完整构造。';
+    note='Blue nodes represent containers. Edges show containment. Larger dots indicate larger absolute values; coral marks negative values. The view shows up to 48 entries. The objective uses the entire construction.';
   }
   function boardPoint(label, side) {
     return [pos(label%side,side),pos(Math.floor(label/side),side)];
@@ -189,8 +189,8 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
     }
     if (kept.size!==scalar(practice.objective)) return false;
     for (let i=0;i<n;i++) dot(...boardPoint(i,side),kept.has(i)?'on':'off',kept.has(i)?.018:.007);
-    note='按提交的排列应用题面接纳规则。亮点是最终保留的格点，暗点是未保留的格点。';
-    if (id==='R62') note+='线段连接保留点，呈现其两两不同的无向方向。';
+    note='The checker applies the acceptance rule in the submitted order. Bright points were retained and dim points were skipped.';
+    if (id==='R62') note+='Line links to keep points in two distinct directions.';
     return true;
   }
   function planar() {
@@ -203,7 +203,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
       const edges=practice.unit_edges;
       if (edges.length!==Number(practice.objective) || edges.some(([i,j])=>
           !Number.isInteger(i) || !Number.isInteger(j) || i<0 || i>=j || j>=n)) {
-        throw Error('单位边清单与已验证目标不符');
+        throw Error('The list of units does not match the verified target');
       }
       for (const [i,j] of edges) seg(screen[i],screen[j],'line','unit-'+i+'-'+j);
     }
@@ -215,9 +215,9 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
       }
     }
     screen.forEach(p=>dot(...p,'on',.006));
-    note=id==='DG07' && practice.unit_edges ? n+' 个点，'+practice.unit_edges.length+' 条精确验证的单位边。' : id==='DG03' ? '每个亮点表示一个选中的整点。采用等轴投影，重合投影对应不同空间点。'
-      : id==='DG13' ? '亮点表示所选整点，每条提交的直线在其最外侧两个关联点之间画出线段。'
-      : '亮点表示所提交点集的平面坐标，横纵轴使用相同比例。';
+    note=id==='DG07' && practice.unit_edges ? n+' points and '+practice.unit_edges.length+' exactly verified unit-distance pairs.' : id==='DG03' ? 'Each bright dot shows a selected lattice point in isometric projection. Distinct points can have the same projection.'
+      : id==='DG13' ? 'Bright dots are selected lattice points. Each submitted line segment connects its two outermost incident points.'
+      : 'The submitted points use the same scale on both axes.';
   }
   function expressionTree() {
     const stack=[], nodes=[];
@@ -244,7 +244,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
     for (const node of nodes) node.children.forEach(child=>seg(point(node),point(child)));
     for (const node of nodes) dot(...point(node),node.token==='1'?'on':node.token==='+'?'a':'hot');
     aspect=1.6;
-    note='从上往下读取表达式树。白点是常数 1，蓝点是加法，珊瑚色点是乘法。';
+    note='Read the expression tree from top to bottom. White represents the constant 1, blue addition and coral multiplication.';
     return true;
   }
   // These IDs name published mathematical encodings, never example constructions.
@@ -257,13 +257,13 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
         const high=id==='AN02' ? 2*n-1 : ['AC04','AC11','AC12'].includes(id) ? Math.max(...xs) : n;
         subsets(xs,low,high);
         showWitness=id==='R45';
-        note='亮点标出所选整数，沿数轴按实际数值等比例排布。';
+        note='The selected integers appear at their actual positions on the number line.';
         break;
       }
       case 'AC03':
         subsets(witness.marks,0,n);
         showWitness=true;
-        note='每个亮点是一根稀疏尺的刻度，按 0 到 n 等比例排列。';
+        note='Each point marks a position on the sparse ruler from 0 to n.';
         break;
       case 'PK11': case 'PK15': {
         const side=id==='PK11' ? scalar(witness.side) : 1;
@@ -280,7 +280,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
           outline(corners.map(([u,v])=>project(x+h*(u*c-v*s),y+h*(u*s+v*c))),'a');
         }
         showWitness=true;
-        note='珊瑚色为外框。蓝色正方形按公开构造的中心坐标、边长和旋转角绘制。';
+        note='The coral outline is the container. Each blue square uses the submitted center, side length and rotation.';
         break;
       }
       case 'PK06': case 'PK16': {
@@ -300,8 +300,8 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
           for (const [x,y,r] of disks) disk(.5+x*factor,.5-y*factor,r*factor,'a');
         }
         showWitness=true;
-        note=id==='PK06' ? '珊瑚色为容器，蓝色圆盘按半径 1 到 n 及提交中心绘制。'
-          : '珊瑚色为要覆盖的圆盘，蓝色为提交的单位圆盘。';
+        note=id==='PK06' ? 'The coral circle is the container. Blue disks use the submitted centers and radii 1 through n.'
+          : 'Coral is the disk to cover, blue is the submitted unit disc.';
         break;
       }
       case 'EG06': case 'GO05': {
@@ -312,7 +312,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
         for (const [a,b] of edges) seg(point(a),point(b));
         for (let i=0;i<vertices;i++) dot(...point(i),'on',.009);
         showWitness=true;
-        note='顶点按编号排在圆周，线段表示公开构造中的无向边。';
+        note='Vertices are numbered around the circle. Lines are the undirected edges in the construction.';
         break;
       }
       case 'SP05': case 'SP06': case 'SP08': {
@@ -325,7 +325,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
           dot(.5+.42*u*factor,.5-.42*v*factor,norm<=1?'a':'b');
         }
         showWitness=true;
-        note='先按题意将球极投影坐标还原成单位球面点，再沿 z 轴正投影。蓝点在北半球，金点在南半球。';
+        note='The view reconstructs the unit sphere from stereographic coordinates and projects along the z-axis. Blue points lie in the northern hemisphere and gold points in the southern hemisphere.';
         break;
       }
       case 'SP02': case 'SP11': {
@@ -341,15 +341,15 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
             .3*Math.abs(inner)/vectors.length);
         }));
         showWitness=true;
-        note=id==='SP02' ? '最多展示前 24 个单位方向的内积矩阵，目标值取自完整构造。圆点大小表示内积绝对值，珊瑚色表示负内积。'
-          : '最多展示前 24 条直线的夹角关系，目标值取自完整构造。圆点大小表示单位代表向量的内积绝对值。';
+        note=id==='SP02' ? 'The view shows the first 24 unit directions at most. Dot size gives the absolute inner product. Coral indicates a negative value. The objective uses all directions.'
+          : 'The view shows up to 24 lines. Dot size gives the absolute inner product of their unit representative vectors. The objective uses all lines.';
         break;
       }
       case 'R03': case 'DS13': case 'R52': {
         const xs=id==='R52'?list('signs').flatMap((v,i)=>v===1?[i]:[]):list('elements');
         circularSet(id==='R03'?xs.map(x=>x%n):xs);
-        note='从顶部开始顺时针枚举模 n 的剩余类，亮点标出选中位置。';
-        if (id==='R52' || id==='DS13') note+='弦连接所选点对，珊瑚色标记出现次数最多的非零差。';
+        note='Residues modulo n run clockwise from the top. Bright points mark selected residues.';
+        if (id==='R52' || id==='DS13') note+='Sine link selected point pairs, most frequent non-zero differences in coral colour markers.';
         break;
       }
       case 'DC03': case 'DG03': case 'DG04': case 'DG06': case 'DG07':
@@ -360,16 +360,16 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
         keyed=true;
         aspect=2.5;
         heights.forEach((v,i)=>cell(pad+i*usable/n,1-pad-usable*v/max,usable/n,usable*v/max,'a','bin'+i));
-        note='每个等宽区间上绘制所提交的非负高度，所有高度按同一尺度显示。';
+        note='Each equal-width bin shows its submitted nonnegative height on a common scale.';
         break;
       }
       case 'DS11': case 'EG08': case 'SQ08':
         signMatrix(list('matrix'));
-        note=id==='EG08'?'矩阵按原行列排列，蓝格为 1，暗格为 0。':'按原顺序绘制符号，蓝格为 +1，暗格为 −1。';
+        note=id==='EG08'?'The matrix retains its row and column order. Blue is 1 and dark is 0.':'Symbols follow the submitted order. Blue is +1 and dark is −1.';
         break;
       case 'SQ02': case 'R16': case 'R17': case 'R51': case 'R53':
         signMatrix([list('sequence')]);
-        note='从左到右按下标排列符号，蓝格为 +1，暗格为 −1。';
+        note='Symbols run from left to right in index order. Blue is +1 and dark is −1.';
         break;
       case 'R54': case 'R58': case 'R62':
         if (!retainedLattice(list('permutation'))) return null;
@@ -379,8 +379,8 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
         keyed=true;
         for (const [i,v] of values.entries()) dot(pos(i,values.length),1-pos(v,levels),'on',.011,'index'+i);
         aspect=2;
-        note=id==='SQ04'?'横轴为序列下标，纵轴自下而上对应相位 1、i、−1、−i。':
-          '从左到右按排列下标绘点，点的高度表示该位置的数值。';
+        note=id==='SQ04'?'The horizontal axis is the sequence index. From bottom to top, the phases are 1, i, −1 and −i.':
+          'Positions run from left to right. Height gives the value at each position.';
         break;
       }
       case 'R42': case 'R43': case 'GO03': case 'GO04': {
@@ -388,30 +388,30 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
         if (id==='GO03') {
           for (const [r,c] of witness.white) dot(pos(c,n),pos(r,n),'a');
           for (const [r,c] of witness.black) dot(pos(c,n),pos(r,n),'b');
-          note='列向右、行向下。蓝点表示白方皇后，金点表示黑方皇后。';
+          note='Columns run rightward and rows downward. Blue dots are white queens and gold dots are black queens.';
         } else {
           const pts=list('elements').map(v=>boardPoint(id==='GO04'?v:v-1,side));
           if (id==='GO04') pts.slice(1).forEach((p,i)=>seg(pts[i],p));
           pts.forEach(p=>dot(...p));
-          note=id==='GO04'?'点表示访问过的格点，相邻线段按提交顺序连接马步。':'亮点表示所选的格点，横纵位置从题面的格点编号还原。';
+          note=id==='GO04'?'Point denotes the visited grid, and adjacent sections are connected to steps in the order of submission.':'Bright spot means the selected grid, with a horizontal position reverting from the top of the theme.';
         }
         break;
       }
       case 'DS02': case 'EG10':
         incidence(list('edges'),n);
-        note='每行对应一个块或超边，每列对应一个顶点。蓝格表示该行包含该点。';
+        note='Rows are blocks or hyperedges and columns are vertices. A blue cell marks membership.';
         break;
       case 'DS09': {
         const rounds=list('rounds');
         incidence(rounds.flat(),5*n);
-        note='每行是一组五位球员，每列是一名球员。自上而下每 n 行组成一轮赛程。';
+        note='Each row is a group of five players and each column a player. Every n consecutive rows make one round.';
         break;
       }
       case 'EG07': {
         const adj=list('adjacency');
         for (let u=0;u<n;u++) for (const v of adj[u]) if (u<v) seg(ring(u),ring(v));
         for (let i=0;i<n;i++) dot(...ring(i));
-        note='顶点按标签顺时针排布，线段表示邻接表中的无向边。';
+        note='Vertices run clockwise in label order. Lines show the undirected edges in the adjacency list.';
         break;
       }
       case 'EG22': {
@@ -424,7 +424,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
             dot(pad+a*w,y,'on',.008); dot(pad+b*w,y,'on',.008);
           }
         });
-        note='每行对应一种匹配，列位置是顶点编号。同一行中的弧连接属于该匹配的顶点对。';
+        note='Each row is a matching. Arcs join matched vertices, arranged by vertex number.';
         break;
       }
       case 'NT04':
@@ -443,13 +443,13 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
           const modulus=Math.hypot(re,im);
           if (modulus>0) dot(pos(j,n),pos(i,n),i===j?'off':'a',.32*w*modulus);
         }));
-        note='第 i 行、第 j 列的圆点大小表示归一化复内积的模，对角线是每条直线与自身的比较。';
+        note='Dot size in row i and column j gives the magnitude of the normalized complex inner product. A diagonal entry compares a line with itself.';
         break;
       }
       case 'CT09': {
         const rows=list('permutations');
         rows.forEach((row,i)=>row.forEach((v,j)=>dot(pos(j,n),pad+usable*(i+(n-v)/(n+1))/rows.length,'a',.008)));
-        note='每条水平带对应一个排列，从左到右依次读取，带内高度表示元素值。';
+        note='Each horizontal band shows one permutation. Read it from left to right. Height gives the element value.';
         break;
       }
       default:
@@ -461,7 +461,7 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
     throw error;
   }
   if (!els.length || els.some(el=>Object.values(el).some(v=>typeof v==='number'&&!Number.isFinite(v)))) return null;
-  const stage=practice.source==='sol_high' ? '官方 Sol' : practice.source;
-  return {id,n,aspect,direction,objective:{zh:'公开目标值'},note:{zh:note},
+  const stage=practice.source==='sol_high' ? 'Official Sol' : practice.source;
+  return {id,n,aspect,direction,objective:{zh:'Open Target Values'},note:{zh:note},
     frames:[{stage,value:practice.objective,els,keyed,...(showWitness ? {witness} : {})}]};
 }

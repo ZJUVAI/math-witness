@@ -1,4 +1,4 @@
-AC06 · 最大无三项等差数列整数集
+AC06 · Progression-free sets
 
 Development range (inclusive): 245–1100. Public practice n: 20, 40, 70. The five scoring sizes are private.
 

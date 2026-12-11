@@ -1,8 +1,8 @@
-GO04 · 无交叉开放马步最长路径
+GO04 · Noncrossing knight paths
 
 Development range (inclusive): 13–39. Public practice n: 17, 22, 29. The five scoring sizes are private.
 
-Maximize the objective. 在 n×n 方格点上取互异顶点组成开放马步路径，非相邻线段不得相交，最大化步数。 Return bare list of distinct visited vertices encoded as row*n+column, zero based. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Maximize the objective. Yes n×n An open horse step path with an interpolyming of the square point and no intersections between non-neighbored segments, maximization of steps. Return bare list of distinct visited vertices encoded as row*n+column, zero based. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

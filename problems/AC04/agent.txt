@@ -1,4 +1,4 @@
-AC04 · 整数B3集最小直径
+AC04 · Short B₃ sets
 
 Development range (inclusive): 10–38. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

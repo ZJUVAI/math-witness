@@ -1,4 +1,4 @@
-DC03 · 二维星差异度
+DC03 · Planar star discrepancy
 
 Development range (inclusive): 51–585. Public practice n: 8, 16, 32. The five scoring sizes are private.
 

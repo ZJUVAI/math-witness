@@ -2,8 +2,8 @@
 const CONFIG_SHOWCASE_LIMIT = 5;
 
 function configBaseLabel(cfg) {
-  if (cfg.base.kind === 'cross_size_transfer') return `跨规模迁移 Base（n=${cfg.base.source_n} → ${cfg.n}，非同档 SOTA）`;
-  return {academic:'学界 Base',internal:'内部 Base',public_reference:'公开构造 Base（SOTA 未确认）'}[cfg.base.kind];
+  if (cfg.base.kind === 'cross_size_transfer') return `Cross-size transfer Base (n=${cfg.base.source_n} → ${cfg.n}, not a same-size record)`;
+  return {academic:'Published Base',internal:'Internal Base',public_reference:'Published reference (record status unconfirmed)'}[cfg.base.kind];
 }
 
 function checkConfigPilot(feed) {
@@ -15,30 +15,30 @@ function checkConfigPilot(feed) {
   const configs = feed?.configurations;
   if (feed?.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(feed.revision) ||
       !text(feed.family_id) || !text(feed.protocol_version) || feed.model_budget_seconds !== 600 ||
-      !Array.isArray(configs) || configs.length !== 5) throw Error('逐档快照格式无效');
+      !Array.isArray(configs) || configs.length !== 5) throw Error('The step-by-step snapshot format is invalid');
   const configIds = new Set();
   configs.forEach((cfg,index) => {
     if (!text(cfg.id) || configIds.has(cfg.id) || !Number.isSafeInteger(cfg.n) ||
         cfg.n <= (configs[index-1]?.n ?? 0) || !['max','min'].includes(cfg.direction) ||
         !https(cfg.submission_url) || !text(cfg.base?.version) ||
         !['academic','internal','public_reference','cross_size_transfer'].includes(cfg.base.kind) || !text(cfg.base.source?.label) ||
-        !witness(cfg.base) || !Array.isArray(cfg.submissions)) throw Error('逐档配置或 Base 无效');
+        !witness(cfg.base) || !Array.isArray(cfg.submissions)) throw Error('Profile-by-Segregation or Base Invalid');
     if (cfg.base.kind === 'cross_size_transfer' && (!Number.isSafeInteger(cfg.base.source_n) ||
         cfg.base.source_n <= 0 || cfg.base.source_n === cfg.n || cfg.base.record_status !== 'not_same_size_record')) {
-      throw Error('缺少跨规模迁移来源');
+      throw Error('Lack of sources for cross-scale migration');
     }
     configIds.add(cfg.id);
     const submissionIds = new Set();
     for (const record of cfg.submissions) {
       if (!text(record?.id) || record.id === 'base' || submissionIds.has(record.id) ||
-          !['verified','invalid'].includes(record.status)) throw Error('逐档投稿标识无效');
+          !['verified','invalid'].includes(record.status)) throw Error('The step-by-step input identifier is invalid');
       submissionIds.add(record.id);
       if (record.status === 'verified' && (record.base_version !== cfg.base.version ||
           !['community','model'].includes(record.kind) || !text(record.author_id) ||
           !text(record.author_name) || !Number.isFinite(record.score) || record.score < 0 ||
           record.score > 100 || typeof record.replication !== 'boolean' ||
           (record.replication && record.score !== 50) || !witness(record))) {
-        throw Error('逐档成绩和 Base 版本不一致');
+        throw Error('Grade-by-step accomplishment and Base Version is inconsistent');
       }
     }
   });
@@ -47,21 +47,21 @@ function checkConfigPilot(feed) {
 
 function configAtlasFeeds(raw, selected) {
   const families = Object.fromEntries(Object.entries(raw?.families || {}).map(([id,family]) => {
-    if (id !== family.family_id) throw Error('试点题组标识不一致');
+    if (id !== family.family_id) throw Error('The pilot group not always marked');
     return [id,adaptConfigPilot({...raw,families:{[id]:family}})];
   }));
   const active = families[selected] || families.PK06 || Object.values(families)[0];
-  if (!active) throw Error('缺少逐档题组');
+  if (!active) throw Error('Missing slotting groups');
   return {config_feeds:families,config_feed:active};
 }
 
 function adaptConfigPilot(raw) {
   const families = Object.values(raw?.families || {});
   if (raw?.schema_version !== 'math-witness/config-json/v1' || families.length !== 1) {
-    throw Error('试点需要恰好一个题组');
+    throw Error('The pilot needs an exact theme group');
   }
   const family = families[0];
-  if (raw.families[family.family_id] !== family) throw Error('试点题组标识不一致');
+  if (raw.families[family.family_id] !== family) throw Error('The pilot group not always marked');
   const normalizeSource = source => typeof source === 'string' ?
     (/^https?:\/\//i.test(source) ? {label:new URL(source).hostname,url:source} : {label:source}) : {
     label:source?.label || source?.title || source?.name,
@@ -84,7 +84,7 @@ function adaptConfigPilot(raw) {
         id:cfg.config_id, n:cfg.n, direction:cfg.direction || family.direction,
         title:cfg.title, constraints:cfg.constraints || family.constraints,
         json_spec:cfg.json_spec || family.json_spec || (family.family_id === 'PK06' ?
-          'R 是外接圆半径；centers 按半径 1 到 n 依次给出 [x,y]。数值使用 JSON 整数或分数字符串（例如 "17/4"）。外接圆以原点为中心，圆盘两两不重叠。' : family.family_id==='R52' ? 'signs 给出 n 个 ±1 整数，其中恰有 floor(n/3) 个 +1。按非零循环差的出现次数计算平方和，越小越好。' : ''),
+          'R It’s the outer circle radius; centers By Radius 1 Present n Give in turn [x,y].Value Use JSON Integer or fraction string (e.g., "17/4").The outer circle is centered on the original, and there’s no overlap between the discs.' : family.family_id==='R52' ? 'signs Give n One ±1 Integer number, where it happens floor(n/3) One +1.Quantification of squares based on the number of non-zero cycle differentials, as small as possible.' : ''),
         submission_url:cfg.submission_url || family.submission_url || defaultPage,
         standings:{community:cfg.leaderboard, model:cfg.official_models},
         base:{version,kind:baseline.kind,objective:String(baseline.objective),
@@ -94,7 +94,7 @@ function adaptConfigPilot(raw) {
           if ((record.config_id !== undefined && record.config_id !== cfg.config_id) ||
               (record.n !== undefined && record.n !== cfg.n) ||
               (record.version !== undefined && record.version !== family.version)) {
-            throw Error('逐档投稿和配置标识不一致');
+            throw Error('Unsatisfactory step-by-step input and configuration marking');
           }
           return {
           id:record.id,base_version:record.baseline_version || record.base_version || version,
@@ -139,27 +139,27 @@ function configPilotStanding(feed, kind) {
       const selected = standing?.result_ids?.[feed.configurations[index].id];
       if (!selected) return records;
       const best = records.find(record=>record.id===selected);
-      if (!best || best.score !== records[0].score) throw Error('题组榜引用了错误的逐档成绩');
+      if (!best || best.score !== records[0].score) throw Error('The Question List quotes the wrong step-by-step scores');
       return [best, ...records.filter(record=>record.id!==selected)];
     });
     const scores = records.map((entries,i) => {
       const published=entries[0]?.score;
       const score=standing?.tier_scores?.[feed.configurations[i].id] ?? published ?? null;
       if (score!==null && (!Number.isFinite(score) || score<0 || score>100 ||
-          published!==undefined && score!==published)) throw Error('题组榜中的单档分数无效');
+          published!==undefined && score!==published)) throw Error('Invalid single-file score in the questionlist');
       return score;
     });
     const coverage = scores.filter(score => score !== null).length;
     const total = coverage === scores.length ? scores.reduce((sum,score) => sum+score,0)/scores.length : null;
     if (standing && (coverage !== standing.completed || (standing.score === null) !== (total === null) ||
         (total !== null && (!Number.isFinite(standing.score) || Math.abs(total-standing.score)>1e-9)))) {
-      throw Error('题组榜与逐档记录不一致');
+      throw Error('There’s no match between the list and the record-by-file');
     }
     return {...row,records,scores,coverage,total:standing ? standing.score : total,rank:standing?.rank};
   };
   if (Array.isArray(feed.standings?.[kind])) return feed.standings[kind].map(standing => {
     const row=authors.get(standing.author_id);
-    if (!row) throw Error('题组榜引用了未知作者');
+    if (!row) throw Error('The Question List quotes unknown author');
     return buildRow(row,standing);
   });
   return [...authors.values()].map(row=>buildRow(row)).sort((a,b) =>
@@ -266,7 +266,7 @@ function configPilotScene(row, config) {
     first ??= scene;
     const frame = {...scene.frames[0],configuration_frame:true,
       stage:record.author_name,resultId:record.id,public_n:config.n,aspect:scene.aspect,
-      objective_label:'原始目标值',note:scene.note.zh,record,aliases:[record]};
+      objective_label:'Original Target Value',note:scene.note.zh,record,aliases:[record]};
     byWitness.set(key,frame);
     byRecord.set(record.id,frame);
     if (record===base || automaticIds.has(record.id)) frames.push(frame); // Base plus up to five distinct constructions.

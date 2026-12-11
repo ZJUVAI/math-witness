@@ -1,8 +1,8 @@
-R51 · 区间单色三项等差计数
+R51 · Monochromatic progressions
 
 Development range (inclusive): 48–142. Public practice n: 48, 49, 50. The five scoring sizes are private.
 
-Minimize the objective. R51 二染 1..n，最小化同色非平凡三项等差数列数，按递增序计一次。 Return a flat Python list of integers encoding n signs, each -1 or 1.
+Minimize the objective. R51 Dinosaurs 1..n, Minimise the same color in three equal arrays, in an incremental order. Return a flat Python list of integers encoding n signs, each -1 or 1.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

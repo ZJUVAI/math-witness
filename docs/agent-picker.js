@@ -40,27 +40,27 @@ const agentPicker = (() => {
     return picks;
   }
   const label = row => row.family_id+' '+row.name+' · n='+row.n;
-  const summary = row => (row.direction==='min'?'越小越好':'越大越好')+' · Base '+row.base+
-    ' · 当前最佳（含 Base）'+row.best+' · 社区上榜作者 '+row.visible_authors+' 位';
+  const summary = row => (row.direction==='min'?'Minimize':'Maximize')+' · Base '+row.base+
+    ' · Best including Base: '+row.best+' · Ranked contributors: '+row.visible_authors;
   function direct(feed,cfg) {
     const row=liveRows().find(r=>r.family_id===feed.family_id && r.config_id===cfg.id);
-    return row.instruction+'\n'+summary(row)+'\n按参与者给定预算；未指定时本次最多 10 分钟。';
+    return row.instruction+'\n'+summary(row)+'\nUse the participant’s budget, or ten minutes if none is specified.';
   }
   function mount(snapshot) {
     pilot = snapshot;
     for (const row of pilot.agent_options || []) options.set(key(row.family_id,row.version,row.config_id),row);
     if (!liveRows().length) return;
     const trigger=document.createElement('button');
-    trigger.type='button'; trigger.className='btn btn-ghost'; trigger.textContent='让我的 Agent 挑一题';
+    trigger.type='button'; trigger.className='btn btn-ghost'; trigger.textContent='Choose a task for my agent';
     document.querySelector('.hero-actions').append(trigger);
     panel=document.createElement('dialog'); panel.className='cfg-upload agent-picker';
     panel.setAttribute('aria-labelledby','agent-picker-title');
-    panel.innerHTML='<header><h3 id="agent-picker-title">让我的 Agent 挑一题</h3><button class="close" type="button" aria-label="关闭">×</button></header>'+
-      '<div class="cfg-upload-body"><label>感兴趣的方向或方法<input type="search" placeholder="例如：装填、单位距离、局部搜索"></label>'+
-      '<label>本次预算（分钟）<input type="number" min="1" max="1440" step="1" value="10" required></label>'+
-      '<p>最多推荐三档，由你的 Agent 选一档。未指定兴趣时，优先推荐社区榜空席较多的配置。</p>'+
-      '<ul></ul><button type="button" class="btn btn-gold" data-copy>复制选题指令</button>'+
-      '<p role="status"></p><textarea readonly hidden aria-label="手动复制选题指令"></textarea></div>';
+    panel.innerHTML='<header><h3 id="agent-picker-title">Choose a task for my agent</h3><button class="close" type="button" aria-label="Close">×</button></header>'+
+      '<div class="cfg-upload-body"><label>Field or method of interest<input type="search" placeholder="Try packing, unit distance or local search"></label>'+
+      '<label>Time budget (minutes)<input type="number" min="1" max="1440" step="1" value="10" required></label>'+
+      '<p>Your agent will choose one of up to three configurations. Leave the field blank to prioritize sizes with fewer ranked contributors.</p>'+
+      '<ul></ul><button type="button" class="btn btn-gold" data-copy>Copy task instructions</button>'+
+      '<p role="status"></p><textarea readonly hidden aria-label="Manual Copy Selection Command"></textarea></div>';
     document.body.append(panel);
     const field=panel.querySelector('input[type=search]'), budget=panel.querySelector('input[type=number]');
     const copy=panel.querySelector('[data-copy]'), status=panel.querySelector('[role=status]'), manual=panel.querySelector('textarea');
@@ -74,27 +74,27 @@ const agentPicker = (() => {
         const li=document.createElement('li'), title=document.createElement('strong'), detail=document.createElement('span');
         title.textContent=label(row);detail.textContent=summary(row);li.append(title,detail);list.append(li);
       }
-      status.textContent=picks.length?'':'没有匹配的公开配置。可尝试题号或清空兴趣。';
+      status.textContent=picks.length?'':'No matching configurations. Try a problem ID or clear the search.';
       manual.hidden=true;manual.value='';copy.disabled=!picks.length || !budget.validity.valid;
     };
     field.oninput=budget.oninput=draw;
     trigger.onclick=()=>{ties.clear();draw();panel.showModal();field.focus();};
     panel.querySelector('.close').onclick=()=>panel.close();
     copy.onclick=async()=>{
-      const lines=['本次获授权使用我的模型额度，最多 '+budget.value+' 分钟。请阅读以下候选摘要，选一档你最有具体数学思路的配置。说明选择理由，然后只求解该档，不试跑其他候选。'];
+      const lines=['You may use my model budget for up to '+budget.value+' minutes. Choose exactly one of the following configurations. Explain your mathematical approach and work only on that size.'];
       const portableHost=location.protocol==='https:' && !['localhost','127.0.0.1','[::1]'].includes(location.hostname);
       for (const row of picks) {
         const guide=portableHost && !document.getElementById('pilot-snapshot')
           ? new URL('discovery/'+row.brief,document.baseURI).href
           : 'https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/'+row.family_id;
-        lines.push(label(row)+' · '+row.version+'\n'+row.definition+'\n'+summary(row)+'\n可试思路：'+row.idea+'\n本档参考：'+guide);
+        lines.push(label(row)+' · '+row.version+'\n'+row.definition+'\n'+summary(row)+'\n Possible approach: '+row.idea+'\n Configuration guide: '+guide);
       }
-      lines.push('只打开所选配置的说明。用 git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git 获取工作副本。阅读 join.txt、所选题的 README.md，并核对 manifest.json 的版本、规模与 Base。版本不符时停止。',
-        '可联网研究。按本档格式生成 construction.json。先运行 python3 tools/submit_config.py <题号> n-<规模> construction.json --version <所选版本> --dry-run。引用公开构造加 --source URL，原样复现 Base 加 --reproduction。',
-        '本地验证通过且我已明确授权发布时，用本人 gh 身份将 --dry-run 改为 --submit，由助手在个人 fork 发一份 PR。报告目标值、来源、用时和 PR 链接或未投稿原因。到达预算、完成本档或发出 PR 即结束。');
+      lines.push('Open only the chosen guide. Clone https://github.com/ZJUVAI/math-witness.git on feature/per-config-json. Read join.txt and the family README, then confirm the version, size and Base in the manifest.',
+        'You may research published methods. Produce construction.json and run python3 tools/submit_config.py FAMILY n-SIZE construction.json --version VERSION --dry-run. Replace FAMILY, SIZE and VERSION with the selected values. Cite public sources with --source URL; add --reproduction for an exact Base copy.',
+        'After successful local verification, publish only with my explicit permission. Use my signed-in GitHub account and --submit to open one PR. Report the objective, time spent, sources and PR link or reason for stopping. Stop when the task is complete or the budget expires.');
       const value=lines.join('\n\n');
-      try {await navigator.clipboard.writeText(value);status.textContent='已复制，粘贴给你的 Agent 即可。';}
-      catch {manual.hidden=false;manual.value=value;manual.focus();manual.select();status.textContent='请复制已选中的指令。';}
+      try {await navigator.clipboard.writeText(value);status.textContent='Copied. Paste the instructions into your agent.';}
+      catch {manual.hidden=false;manual.value=value;manual.focus();manual.select();status.textContent='Copy the selected instructions.';}
     };
   }
   return {mount,lookup,direct,shortlist,refresh:()=>{if(panel?.open) draw();}};

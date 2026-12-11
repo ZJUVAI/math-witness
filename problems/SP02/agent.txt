@@ -1,4 +1,4 @@
-SP02 · n维接吻数
+SP02 · Kissing numbers
 
 Development range (inclusive): 5–22. Public practice n: 2, 3, 4. The five scoring sizes are private.
 

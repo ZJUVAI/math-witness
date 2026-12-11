@@ -1,8 +1,8 @@
-DG13 · 整点与直线的最大关联数
+DG13 · Point–line incidences
 
 Development range (inclusive): 37–190. Public practice n: 37, 89, 173. The five scoring sizes are private.
 
-Maximize the objective. 在 [0,n]² 整点中选 n 个不同点，给出 n 条不同直线 ax+by=c，要求 a,b 互素且首个非零系数为正，每条至少穿过两个所选点，最大化点线关联总数。 Return dict points: n pairs, lines: n triples [a,b,c]. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Maximize the objective. Yes [0,n]² Selection of whole points n A different point. Give it to me n A different line ax+by=c, Request a,b Interlocking and first non-zero coefficient positive, each passing through at least two selected points, maximizing the total number of points associated. Return dict points: n pairs, lines: n triples [a,b,c]. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

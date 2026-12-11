@@ -1,4 +1,4 @@
-DS13 · 循环群二重差装填
+DS13 · Double difference packing
 
 Development range (inclusive): 74–200. Public practice n: 79, 121, 181. The five scoring sizes are private.
 

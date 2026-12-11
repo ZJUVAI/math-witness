@@ -1,4 +1,4 @@
-GO03 · 正方形棋盘和平皇后
+GO03 · Peaceable queens
 
 Development range (inclusive): 17–48. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

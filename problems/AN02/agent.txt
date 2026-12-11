@@ -1,4 +1,4 @@
-AN02 · 离散最小重叠
+AN02 · Minimum overlap
 
 Development range (inclusive): 35–160. Public practice n: 5, 8, 12. The five scoring sizes are private.
 

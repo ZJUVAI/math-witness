@@ -1,4 +1,4 @@
-SQ02 · 最小非周期峰值旁瓣
+SQ02 · Peak sidelobes
 
 Development range (inclusive): 85–516. Public practice n: 10, 20, 32. The five scoring sizes are private.
 

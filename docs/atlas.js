@@ -4,7 +4,7 @@ const pilot = await loadAtlasSnapshot();
 const sortedItems = atlas => atlas.items.slice().sort((a,b) => a.id.localeCompare(b.id,'en',{numeric:true}));
 let D = publicAtlas(pilot, bandLight), F = D.frames;
 let items = sortedItems(D), byId = new Map(items.map(it=>[it.id,it]));
-const METHODS = {G: '随机贪心', L: '局部搜索', S: '数学结构构造', M: '多起点搜索'};
+const METHODS = {G: 'Randomized greedy', L: 'Local search', S: 'Structured construction', M: 'Multi-start search'};
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let reduced = motionPreference.matches;
 motionPreference.addEventListener('change', event => { reduced = event.matches; });
@@ -36,7 +36,7 @@ function order(fam) {
   // Round 19 starts with greedy, then compares the other methods from worst to best.
   const archive = fam.frames.filter(frame => frame.archived);
   if (!archive.length) return fam.frames;
-  const greedy = archive.find(frame => frame.stage === '归档 G') || archive[0];
+  const greedy = archive.find(frame => frame.stage === 'Archive G') || archive[0];
   const rest = archive.filter(frame => frame !== greedy).sort((a,b) =>
     fam.direction === 'max' ? a.num - b.num : b.num - a.num);
   return [greedy, ...rest, ...fam.frames.filter(frame => !frame.archived)];
@@ -166,7 +166,7 @@ function player(seq) {
     }
   };
 }
-const STAGE_NAME = s => ({G: '随机贪心', L: '局部搜索', S: '结构构造', M: '多起点搜索'}[s] || s);
+const STAGE_NAME = s => ({G: 'Randomized greedy', L: 'Local search', S: 'Structure', M: 'Multi-start search'}[s] || s);
 
 /* ---------------- 1. living sky ---------------- */
 const sky = $('sky'), skyEl = document.querySelector('.sky');
@@ -181,13 +181,13 @@ function tourOrder(ids) {
   return [...new Set([...(eligible.has(active) ? [active] : []), ...featured, ...ids.filter(id => F[id]), ...ids])];
 }
 function openForSubmission(it) { return Boolean(pilot.config_feed ? it.config : it.row.submission_url); }
-function submissionStatus(it) { return it.config ? '逐档 JSON 可投稿' : it.history ? '旧协议 · 供浏览' : openForSubmission(it) ? '可投稿' : '暂未开放投稿'; }
+function submissionStatus(it) { return it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
 function animationStatus(it) {
   const frames = F[it.id]?.frames;
-  if (!frames?.length) return '动画待补';
-  if (it.config) return '当前档已验证构造';
-  if (frames.some(frame => frame.official)) return '官方公开构造';
-  return frames.some(frame => frame.recorded) ? '公开练习回放' : '公开练习终态';
+  if (!frames?.length) return 'Awaiting visualization';
+  if (it.config) return 'Verified construction';
+  if (frames.some(frame => frame.official)) return 'Verified official construction';
+  return frames.some(frame => frame.recorded) ? 'Public example replay' : 'Public example construction';
 }
 let tour = tourOrder(items.map(it => it.id));
 let skyOpener = null, skyScroll = null;
@@ -204,8 +204,8 @@ function slots(width, count) {
 }
 function skyFamily(id) {
   return F[id] || {aspect:1, n:null, direction:byId.get(id).direction,
-    objective:{zh:'公开练习'},note:{zh:'虚线标记这道题在星图中的位置，公开构造动画待补。'},
-    frames:[{stage:'暂无构造',value:'—',ghostId:id,els:[]}]};
+    objective:{zh:'Public example'},note:{zh:'The dotted line marks the position of this topic in the map, and public tectonic animation to be completed.'},
+    frames:[{stage:'Unconstructed',value:'—',ghostId:id,els:[]}]};
 }
 const stars = new Map();   // id -> {seq, play, slot box, intro sources}
 function layout() {
@@ -286,7 +286,7 @@ function drawSky(now) {
       if (lit) {
         ctx.font = '12px ui-monospace,Menlo,monospace';
         ctx.fillStyle = 'rgba(238,243,255,.75)';
-        const description = F[it.id] ? `${STAGE_NAME(f.stage)} · ${f.objective_label || st.fam.objective.zh} ${f.value}` : '动画待补 · 查看题目';
+        const description = F[it.id] ? `${STAGE_NAME(f.stage)} · ${f.objective_label || st.fam.objective.zh} ${f.value}` : 'Awaiting visualization. View the definition';
         ctx.fillText(description, b.ox + b.W / 2, b.oy + b.H + 38);
       }
       ctx.globalAlpha = 1; ctx.textAlign = 'left';
@@ -360,13 +360,13 @@ function zoomTo(id) {
   $('focus-count').textContent = `${idx + 1} / ${tour.length}`;
   const statuses = [id, it.areaZh, submissionStatus(it), animationStatus(it)];
   if (it.config) statuses.push(configCoverageLabel(it.config));
-  if (!it.history && !it.config && Number.isFinite(it.official?.score)) statuses.push('官方 Sol ' + fmt(it.official.score));
-  if (it.score != null) statuses.push('社区最佳 ' + fmt(it.score));
+  if (!it.history && !it.config && Number.isFinite(it.official?.score)) statuses.push('Official Sol ' + fmt(it.official.score));
+  if (it.score != null) statuses.push('Community best ' + fmt(it.score));
   $('focus-meta').textContent = statuses.join(' · ');
   $('focus-title').textContent = it.zh;
   $('focus-en').textContent = it.en;
   $('focus-brief').textContent = it.briefZh;
-  $('focus-stages').innerHTML = F[id] ? '<button type="button" data-focus-play>暂停轮播</button>' +
+  $('focus-stages').innerHTML = F[id] ? '<button type="button" data-focus-play>Time out for rebuff</button>' +
     zoom.seq.map((f, i) => `<button type="button" data-st="${i}">${esc(STAGE_NAME(f.stage))} ${esc(f.value)}${f.best ? ' ★' : ''}</button>`).join('') : '';
   focusPlayButton = $('focus-stages').querySelector('[data-focus-play]');
   focusStageShown = -1;
@@ -375,7 +375,7 @@ function zoomTo(id) {
 }
 function syncFocusStage(i) {
   if (focusPlayButton) {
-    const action = reduced ? '已减少动态效果' : zoom.play.pinned === null ? '暂停轮播' : '继续轮播';
+    const action = reduced ? 'Reduced dynamic effects' : zoom.play.pinned === null ? 'Time out for rebuff' : 'We’ll continue the rebuff';
     if (focusPlayButton.textContent !== action) focusPlayButton.textContent = action;
     if (focusPlayButton.disabled !== reduced) focusPlayButton.disabled = reduced;
   }
@@ -384,7 +384,7 @@ function syncFocusStage(i) {
   const n = frame.public_n ?? fam.n;
   $('focus-val').textContent = frame.value;
   $('focus-note').textContent = frame.note?.zh || frame.note || fam.note.zh;
-  $('focus-obj').textContent = n == null ? '暂无公开练习' : `${frame.objective_label || fam.objective.zh} · ${fam.direction === 'max' ? '越大越好' : '越小越好'} · 公开规模 n = ${n}`;
+  $('focus-obj').textContent = n == null ? 'No public practice' : `${frame.objective_label || fam.objective.zh} · ${fam.direction === 'max' ? 'Maximize' : 'Minimize'} · Public size n = ${n}`;
   for (const b of $('focus-stages').querySelectorAll('[data-st]')) {
     const active = Number(b.dataset.st) === i;
     b.classList.toggle('on',active);
@@ -439,18 +439,18 @@ document.addEventListener('atlas-filter', event => {
 function renderAtlasStats() {
   $('n-fam').textContent = items.length;
   $('n-areas').textContent = D.areas.length;
-  const stats = pilot.config_feed ? [[Object.keys(pilot.config_feeds).length,'个试点题组开放投稿'],[Object.keys(pilot.config_feeds).length*5,'个公开配置']]
-    : [[items.filter(it => F[it.id]).length,'个题组已有公开构造'], [items.filter(openForSubmission).length,'个题组开放投稿']];
-  $('stats').innerHTML = [[items.length,'个数学构造题组'], [D.areas.length,'个数学领域'], ...stats]
+  const stats = pilot.config_feed ? [[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length,'Families open for submissions'],[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length*5,'Public configurations']]
+    : [[items.filter(it => F[it.id]).length,'A question group has been publicly constructed'], [items.filter(openForSubmission).length,'Families accepting submissions']];
+  $('stats').innerHTML = [[items.length,'Problem families'], [D.areas.length,'Mathematical fields'], ...stats]
     .map(([value, label]) => `<div><dt>${value}</dt><dd>${label}</dd></div>`).join('');
-  const trackLabels = {R:'研究候选', A:'算法测试', C:'复现对照', E:'暂缓'};
+  const trackLabels = {R:'Research candidates', A:'Algorithm benchmarks', C:'Replication controls', E:'Pause'};
   const trackColors = {R:'var(--strong)', A:'var(--over)', C:'var(--gold-d)', E:'var(--ink3)'};
   const tracks = Object.keys(trackLabels).map(key => ({key, count:items.filter(it=>it.row.track===key).length})).filter(t=>t.count);
   document.querySelector('.mix').hidden = !tracks.length;
   $('mix-bar').innerHTML = tracks.map(({key,count},i) =>
     `<span style="flex:${count};--c:${trackColors[key]};animation-delay:${i*.12}s"></span>`).join('');
   $('mix-legend').innerHTML = tracks.map(({key,count}) =>
-    `<span><i style="--c:${trackColors[key]}"></i><b>${trackLabels[key]}</b>${count} 题</span>`).join('');
+    `<span><i style="--c:${trackColors[key]}"></i><b>${trackLabels[key]}</b>${count} families</span>`).join('');
 }
 if (pilot.config_feed) {
   configPilotCopy();
@@ -459,14 +459,14 @@ if (pilot.config_feed) {
 renderAtlasStats();
 if (pilot.data_kind === 'ui_fixture') {
   $('data-notice').hidden = false;
-  $('data-notice').textContent = '联调测试数据 · 作者和模型记录为虚构示例';
-  document.querySelector('.foot .wrap').textContent = 'FnBench · 虚构测试数据';
+  $('data-notice').textContent = '· Co-test data. Authors and model records are examples of fiction';
+  document.querySelector('.foot .wrap').textContent = 'FnBench · Fiction test data';
 }
 
 /* ---------------- 3. published model and author results ---------------- */
 const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 const chartColors = ['#c8911f', '#3b6fe0', '#1b9aa6', '#8a6bd1', '#e07b3c'];
-const generationTitle = {historical:'历史程序复测',current:'本轮生成',rerun:'重跑',expansion:'扩充题评测'};
+const generationTitle = {historical:'Historical program Retrospect',current:'Current model runs',rerun:'Run again',expansion:'Expansion batch'};
 const modelGroups = new Map();
 let modelGroup, selectedModel = 0;
 function configureModelGroups() {
@@ -492,11 +492,11 @@ let currentAuthorFamily = null;
 function conditionText(row) {
   const c = row.conditions || {};
   const fields = [
-    ['生成预算', c.agent_wall_seconds, ' 秒'], ['运行预算', c.solver_cpu_seconds, ' CPU 秒'],
-    ['内存', c.solver_memory_bytes == null ? null : c.solver_memory_bytes / 2**30, ' GiB'],
-    ['线程', c.solver_threads], ['每题生成', c.generations_per_family, ' 次'],
-    ['每档种子', c.seeds_per_tier], ['开发工具', c.generation_tools],
-    ['开发网络', c.generation_network], ['运行网络', c.solver_network], ['计分', c.aggregation]
+    ['Budget generation', c.agent_wall_seconds, ' sec'], ['Operational budget', c.solver_cpu_seconds, ' CPU sec'],
+    ['Memory', c.solver_memory_bytes == null ? null : c.solver_memory_bytes / 2**30, ' GiB'],
+    ['Thread', c.solver_threads], ['Every question generated', c.generations_per_family, ' Numbers'],
+    ['Seeds per torrent', c.seeds_per_tier], ['Develop tools', c.generation_tools],
+    ['Development of networks', c.generation_network], ['Run the network', c.solver_network], ['Score', c.aggregation]
   ];
   return fields.filter(([,v]) => v != null).map(([k,v,unit='']) => k + ' ' + v + unit).join(' · ');
 }
@@ -505,30 +505,30 @@ function renderBoard() {
   if (pilot.config_feed) return renderConfigModelBoard();
   const rows = modelGroups.get(modelGroup) || [];
   const keys = [...modelGroups.keys()];
-  $('lb-scope').innerHTML = keys.map((key,i) => `<button type="button" data-group="${i}" aria-pressed="${key===modelGroup}">${generationTitle[key] || (key==='history'?'历史 Sol':'同条件批次 '+esc(key))}</button>`).join('');
+  $('lb-scope').innerHTML = keys.map((key,i) => `<button type="button" data-group="${i}" aria-pressed="${key===modelGroup}">${generationTitle[key] || (key==='history'?'History Sol':'Granted under the same condition '+esc(key))}</button>`).join('');
   if (!rows.length) {
-    $('lb-scope-note').textContent = '暂无已发布的模型实测记录。';
+    $('lb-scope-note').textContent = 'No model empirical records issued.';
     $('lbt').replaceChildren();
     $('lb-heat').replaceChildren();
-    $('heat-finding').textContent = '暂无可按领域汇总的逐题成绩。';
+    $('heat-finding').textContent = 'Topic-by-issue accomplishments not yet available by area.';
     return;
   }
   const row = rows[0];
   const panelIds = pilot.official_feed?.model_leaderboard ? Object.keys(row.scores) : pilot.model_leaderboard.families;
   const columns = panelIds.length <= 6 ? panelIds : [];
   const condition = (row.protocol ? row.protocol + ' · ' : '') + conditionText(row);
-  $('lb-scope-note').textContent = (modelGroup === 'history' && keys.length === 1 ? '暂无正式同条件批次。' : '') + condition;
+  $('lb-scope-note').textContent = (modelGroup === 'history' && keys.length === 1 ? 'No formal approval of the same condition.' : '') + condition;
   if (pilot.official_feed?.model_leaderboard) $('lb-scope-note').textContent =
-    (generationTitle[modelGroup] || modelGroup) + ' · 均分来自本批次 ' + panelIds.length + ' 个研究题组。逐题成绩见下方清单，R22 对照单列。';
+    (generationTitle[modelGroup] || modelGroup) + ' · Equivalent from this batch ' + panelIds.length + ' Study groups. See list below for achievements on a subject-by-issue basis, R22 Single Column of Control.';
   const familyHeaders = columns.map(id => `<th scope="col">${esc(id)}</th>`).join('');
   const body = rows.map((r,i) => {
-    const scores = columns.map(id=>`<td class="num">${r.scores[id] == null ? '未测' : fmt(r.scores[id])}</td>`).join('');
+    const scores = columns.map(id=>`<td class="num">${r.scores[id] == null ? 'Not measured' : fmt(r.scores[id])}</td>`).join('');
     const score = r.mean_score == null ? '—' : `<div class="bar"><span class="bar-track"><span class="bar-fill" style="width:${r.mean_score}%;--c:${band(r.mean_score)}"></span></span><b>${fmt(r.mean_score)}</b></div>`;
     return `<tr data-model="${i}" class="${selectedModel===i?'sel':''}"><td class="rk">${r.rank ?? '—'}</td>
       <td class="who"><button type="button" class="model-choice" aria-pressed="${selectedModel===i}"><span class="dot-c" style="--c:${chartColors[i%chartColors.length]}"></span>${esc(r.model)}</button><small>${esc(r.model_version)}</small></td>
       ${scores}<td class="num">${r.coverage} / ${r.total}</td><td>${score}</td></tr>`;
   }).join('');
-  $('lbt').innerHTML = `<thead><tr><th>名次</th><th>模型及版本</th>${familyHeaders}<th>覆盖题数</th><th>总分（题均分）</th></tr></thead><tbody>${body}</tbody>`;
+  $('lbt').innerHTML = `<thead><tr><th>Name</th><th>Model and Version</th>${familyHeaders}<th>Number of topics covered</th><th>Total score (equivalent))</th></tr></thead><tbody>${body}</tbody>`;
   const panel = items.filter(item => panelIds.includes(item.id));
   const ranked = rows.map((entry,i) => {
     const areas = {};
@@ -540,7 +540,7 @@ function renderBoard() {
   });
   renderHeat(ranked, panel);
   const current = rows[selectedModel];
-  $('heat-finding').textContent = current.model_version + ' 已测 ' + current.coverage + ' / ' + current.total + ' 题。领域均分按本批次已测题目计算。';
+  $('heat-finding').textContent = current.model_version + ' Measured ' + current.coverage + ' / ' + current.total + ' Question. Fields are divided according to the number of topics measured in this instalment.';
 }
 
 function publicBoardLink(url, label) {
@@ -549,20 +549,20 @@ function publicBoardLink(url, label) {
 }
 function programName(result) { return result.pr_number ? 'PR #'+result.pr_number : result.result_id; }
 function authorName(result) { return result.display_name || result.login || result.author_key; }
-function officialMark(result) { return result.entry_kind === 'official_sol' || result.is_official_sol === true ? ' · 官方 Sol' : ''; }
+function officialMark(result) { return result.entry_kind === 'official_sol' || result.is_official_sol === true ? ' · Official Sol' : ''; }
 function programDetails(result) {
-  const tiers = result.tiers.map(t=>`第 ${t.tier} 档 ${fmt(t.score)}`).join('　');
-  const revision = result.head_sha ? ' · '+publicBoardLink(result.code_url, '提交 '+result.head_sha.slice(0,10)) : '';
-  return `<p class="lb-note"><b>${publicBoardLink(result.pr_url,programName(result))}${revision}</b> · ${fmt(result.score)} 分<br>${tiers}</p>`;
+  const tiers = result.tiers.map(t=>`Size ${t.tier} ${fmt(t.score)}`).join('　');
+  const revision = result.head_sha ? ' · '+publicBoardLink(result.code_url, 'Submit '+result.head_sha.slice(0,10)) : '';
+  return `<p class="lb-note"><b>${publicBoardLink(result.pr_url,programName(result))}${revision}</b> · ${fmt(result.score)} points<br>${tiers}</p>`;
 }
 
 function renderAuthors(id) {
   if (pilot.config_feed) return renderConfigAuthorBoard();
   const item = items.find(it => it.id === id) || items[0];
   if (!item) {
-    $('author-board').textContent='暂无已发布题目。';
+    $('author-board').textContent='No published title at this time.';
     $('lb-curve').replaceChildren();
-    $('curve-finding').textContent='暂无五档成绩。';
+    $('curve-finding').textContent='There is no fifth grade.';
     return;
   }
   $('author-family').value = item.id;
@@ -570,23 +570,23 @@ function renderAuthors(id) {
   const authors = family.author_leaderboard.map(entry => {
     const best = family.results[entry.best_result_id];
     const programs = entry.result_ids.map(key=>programDetails(family.results[key])).join('');
-    return `<tr><td class="rk">${entry.rank}</td><td><details><summary>${esc(authorName(best)+officialMark(best))} · ${entry.result_ids.length} 份程序</summary>${programs}</details></td><td>${publicBoardLink(best.pr_url,programName(best))}</td><td class="num">${fmt(entry.score)}</td></tr>`;
+    return `<tr><td class="rk">${entry.rank}</td><td><details><summary>${esc(authorName(best)+officialMark(best))} · ${entry.result_ids.length} Programs</summary>${programs}</details></td><td>${publicBoardLink(best.pr_url,programName(best))}</td><td class="num">${fmt(entry.score)}</td></tr>`;
   }).join('');
   const emptyAuthorText = openForSubmission(item)
-    ? '暂无已接收投稿。 ' + publicBoardLink(item.row.submission_url,'查看投稿指南')
-    : '本题暂未开放投稿。';
-  const accepted = authors ? `<div class="lb-table-wrap"><table class="lbt"><thead><tr><th>名次</th><th>作者与全部投稿</th><th>个人最佳程序</th><th>五档均分</th></tr></thead><tbody>${authors}</tbody></table></div>` : `<p class="lb-note">${emptyAuthorText}</p>`;
+    ? 'Contributions not received for the time being. ' + publicBoardLink(item.row.submission_url,'View Input Guide')
+    : 'The subject is not open for presentation.';
+  const accepted = authors ? `<div class="lb-table-wrap"><table class="lbt"><thead><tr><th>Name</th><th>Author and All Inputs</th><th>Best personal procedure</th><th>Five-size mean</th></tr></thead><tbody>${authors}</tbody></table></div>` : `<p class="lb-note">${emptyAuthorText}</p>`;
   const pending = results.filter(r=>r.review_state==='evaluated');
-  $('author-board').innerHTML = accepted + (pending.length ? '<h3>已评测，待接收</h3>'+pending.map(r=>`<div><strong>${esc(authorName(r)+officialMark(r))}</strong>${programDetails(r)}</div>`).join('') : '');
+  $('author-board').innerHTML = accepted + (pending.length ? '<h3>Assessment pending receipt</h3>'+pending.map(r=>`<div><strong>${esc(authorName(r)+officialMark(r))}</strong>${programDetails(r)}</div>`).join('') : '');
   if (currentAuthorFamily !== item.id) selectedProgram = null;
   currentAuthorFamily = item.id;
   curvePrograms = results.filter(r=>r.tiers.length===5).map((r,i)=>({
     key:r.result_id, name:esc(programName(r)), color:chartColors[i%chartColors.length],
-    tiers:r.tiers.map(t=>t.score), state:r.review_state==='accepted'?'已接收':'已评测，待接收'
+    tiers:r.tiers.map(t=>t.score), state:r.review_state==='accepted'?'Received':'Assessment pending receipt'
   }));
   const model = item.official?.model;
   if (model?.tiers.length === 5) curvePrograms.unshift({
-    key:'official-snapshot', name:'官方 Sol', state:'正式评测',
+    key:'official-snapshot', name:'Official Sol', state:'Official evaluation',
     color:chartColors[curvePrograms.length % chartColors.length], tiers:model.tiers.map(t=>t.score)
   });
   if (!curvePrograms.some(r=>r.key===selectedProgram)) selectedProgram = curvePrograms[0]?.key;
@@ -597,21 +597,21 @@ function drawProgramCurve() {
   const r = curvePrograms.find(row=>row.key===selectedProgram);
   if (!r) {
     $('lb-curve').replaceChildren();
-    $('curve-finding').textContent = currentAuthorFamily + ' 暂无程序五档实测成绩。';
+    $('curve-finding').textContent = currentAuthorFamily + ' There is no procedure for five to measure results.';
     return;
   }
   renderCurve(curvePrograms);
   $('lb-curve').insertAdjacentHTML('afterbegin',`<div class="tabs">${curvePrograms.map((entry,i)=>`<button type="button" data-program="${i}" aria-pressed="${entry===r}">${entry.name}</button>`).join('')}</div>`);
-  $('curve-finding').innerHTML = `${esc(currentAuthorFamily)} · ${r.name}（${r.state}）第 1 档为 <b>${fmt(r.tiers[0])}</b> 分，第 5 档为 <b>${fmt(r.tiers[4])}</b> 分。`;
+  $('curve-finding').innerHTML = `${esc(currentAuthorFamily)} · ${r.name} (${r.state})Size 1 File with <b>${fmt(r.tiers[0])}</b> min, no 5 File with <b>${fmt(r.tiers[4])}</b> points.`;
 }
 function renderCurve(ranked) {
   const W = 900, H = 420, L = 48, R = W - 160, T = 24, B = H - 56;
   const X = i => L + i * (R - L) / 4, Y = v => B - Math.max(0, Math.min(100, v)) / 100 * (B - T);
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="各选手在 5 档规模上的平均分">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="All the players are here 5 Average score on size of the tranche">`;
   for (const v of [0, 25, 75, 100]) s += `<line class="cv-axis" x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="cv-t" x="${L - 12}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
-  s += `<line class="cv-ref" x1="${L}" x2="${R}" y1="${Y(50)}" y2="${Y(50)}"/><text class="cv-t" x="${L - 12}" y="${Y(50) + 4}" text-anchor="end">50</text><text class="cv-reft" x="${L + 6}" y="${Y(50) - 8}">参考线</text>`;
-  for (let i = 0; i < 5; i++) s += `<text class="cv-t" x="${X(i)}" y="${B + 26}" text-anchor="middle">第 ${i + 1} 档</text>`;
-  s += `<text class="cv-t" x="${R}" y="${B + 48}" text-anchor="end">n 越来越大 →</text>`;
+  s += `<line class="cv-ref" x1="${L}" x2="${R}" y1="${Y(50)}" y2="${Y(50)}"/><text class="cv-t" x="${L - 12}" y="${Y(50) + 4}" text-anchor="end">50</text><text class="cv-reft" x="${L + 6}" y="${Y(50) - 8}">Reference Line</text>`;
+  for (let i = 0; i < 5; i++) s += `<text class="cv-t" x="${X(i)}" y="${B + 26}" text-anchor="middle">Size ${i + 1}</text>`;
+  s += `<text class="cv-t" x="${R}" y="${B + 48}" text-anchor="end">n It’s getting bigger →</text>`;
   const labY = [];
   const order2 = ranked.slice().sort((a, b) => b.tiers[4] - a.tiers[4]);
   for (const r of order2) {
@@ -619,7 +619,7 @@ function renderCurve(ranked) {
     const d = r.tiers.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
     s += `<path class="cv-line cv-path${on}" data-k="${esc(r.key)}" style="--c:${r.color};--len:1100" d="${d}"/>`;
     r.tiers.forEach((v, i) => {
-      s += `<circle class="cv-dot${on}" data-k="${esc(r.key)}" style="--c:${r.color}" cx="${X(i)}" cy="${Y(v)}" r="5"><title>${r.name} 第 ${i + 1} 档 ${fmt(v)}</title></circle>`;
+      s += `<circle class="cv-dot${on}" data-k="${esc(r.key)}" style="--c:${r.color}" cx="${X(i)}" cy="${Y(v)}" r="5"><title>${r.name} Size ${i + 1} ${fmt(v)}</title></circle>`;
       s += `<text class="cv-val${on}" data-k="${esc(r.key)}" style="--c:${r.color}" x="${X(i)}" y="${Y(v) - 13}" text-anchor="middle">${fmt(v)}</text>`;
     });
     let ly = Y(r.tiers[4]) + 5; while (labY.some(y => Math.abs(y - ly) < 18)) ly += 18; labY.push(ly);
@@ -631,7 +631,7 @@ function renderHeat(ranked, set) {
   const keys = D.areas.map(a => a.key).filter(k => set.some(x => x.area === k));
   const cols = ranked.length, W = 900, LW = 190, TH = 64, RH = keys.length > 8 ? 40 : 52, H = TH + RH * keys.length + 10;
   const CW = (W - LW) / cols, cx = j => LW + CW * j + CW / 2, cy = i => TH + RH * i + RH / 2;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="各选手在各数学领域的平均分">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The average score for each player in all mathematics fields">`;
   ranked.forEach((r, j) => {
     s += `<rect class="hm-band${r.key === selectedModel ? ' on' : ''}" data-k="${r.key}" x="${LW + CW * j + 4}" y="${TH - 50}" width="${CW - 8}" height="${H - TH + 46}" rx="12"/>`;
     s += `<text class="hm-col" style="--c:${r.color}" x="${cx(j)}" y="${TH - 22}" text-anchor="middle">${r.name}</text>`;
@@ -639,7 +639,7 @@ function renderHeat(ranked, set) {
   keys.forEach((k, i) => {
     const a = D.areas.find(x => x.key === k), n = set.filter(x => x.area === k).length;
     s += `<line class="hm-grid" x1="0" x2="${W}" y1="${cy(i) + RH / 2}" y2="${cy(i) + RH / 2}"/>`;
-    s += `<text class="hm-row" x="0" y="${cy(i) + 5}">${esc(a.zh)}</text><text class="hm-row-n" x="${LW - 24}" y="${cy(i) + 5}" text-anchor="end">${n} 题</text>`;
+    s += `<text class="hm-row" x="0" y="${cy(i) + 5}">${esc(a.zh)}</text><text class="hm-row-n" x="${LW - 24}" y="${cy(i) + 5}" text-anchor="end">${n} families</text>`;
     ranked.forEach((r, j) => {
       const v = r.areas[k]; if (v == null) return;
       const rad = 4 + Math.max(0, Math.min(100, v)) / 100 * (RH * .42);
@@ -679,23 +679,23 @@ renderAuthors(items[0]?.id);
 
 /* ---------------- 4. catalogue: night-sky atlas plates ---------------- */
 const AREA_INTRO = {
-  AC: '研究整数集合的加法结构：和集、差集、等差数列。典型构造是避开某种加法模式的大集合，或覆盖所有差值的小集合（稀疏尺、Sidon 集）。',
-  AN: '用傅里叶与卷积的眼光看离散对象：构造 ±1 多项式、阶梯函数或整数集合，让峰值、自卷积、余弦和这类量尽量小。',
-  AX: '在二元域上用最少的异或门实现给定的线性变换，是电路综合与密码学里的经典优化。',
-  CT: '设计一组码字，让任意两个码字足够"不同"，同时码尽量大，或覆盖半径尽量小。',
-  DC: '给元素染两种颜色或摆放点，让每个子结构（区间、等差子列、矩形）里的不平衡都尽量小。',
-  DG: '在平面或格点里放点，满足或避开特定的几何关系：无四点共面、无等腰三角形、距离种类最少、三点线最多。',
-  DS: '安排分组、区块或矩阵，让元素之间相遇的次数满足均衡约束：装填设计、社交高尔夫、差集、最大行列式。',
-  EG: '在禁止某种子图（四圈、单色三角形、K4 减一边）的前提下让图尽量稠密，或在约束下优化图的参数。',
-  GO: '棋盘上的放置与路径问题，以及最大割、带宽、线性排列等经典图优化，多数来自算法基准实例。',
-  NT: '用最少的步骤表示一个数：加法链、整数复杂度。',
-  PK: '把圆盘或正方形放进尽量小的容器，或用尽量少的形状把区域覆盖住。',
-  SP: '在球面或高维空间里布点、布直线，让它们彼此尽量分开（接吻数、直线装填、相干度），或把空间覆盖住。',
-  SQ: '构造 ±1 或多相序列，让自相关旁瓣尽量低，这是雷达与通信里的经典需求。'
+  "AC": "Construct sets with prescribed sums, differences or arithmetic progressions. Sparse rulers cover every allowed distance with few marks.",
+  "AN": "Use Fourier analysis and convolution to control peaks, correlations and sums of discrete functions.",
+  "AX": "Implement a given linear map over the binary field with as few XOR gates as possible.",
+  "CT": "Choose codewords to balance code size, separation and covering radius.",
+  "DC": "Color elements or place points to minimize imbalance across specified subsets.",
+  "DG": "Place points in space or on a grid subject to distance, incidence and general-position constraints.",
+  "DS": "Arrange blocks, groups or matrices to control intersections and balance coverage.",
+  "EG": "Construct graphs that optimize an objective while avoiding a forbidden subgraph or coloring pattern.",
+  "GO": "Optimize placements, paths, cuts and vertex orderings on boards and graphs.",
+  "NT": "Represent numbers using short addition chains or expressions built from a restricted set of operations.",
+  "PK": "Pack shapes into a small container or cover a region with as few shapes as possible.",
+  "SQ": "Design sign or phase sequences with small autocorrelation sidelobes.",
+  "SP": "Place points and lines in high-dimensional space to maximize separation or control coverage."
 };
 function bandLight(v) { if (v == null) return '#b9c3da'; if (v < 40) return '#ff9a8f'; if (v < 50) return '#ffb27f'; if (v === 50) return '#f3c96b'; if (v <= 65) return '#7fe0e6'; return '#a9c6ff'; }
 const state = {scope:'all', q:'', area:'', selected:items[0]?.id, table:false, more:new Set()};
-const scopes = [['all','全部'], ['open','可投稿'], ['available','有公开构造'], ['waiting','动画待补']];
+const scopes = [['all','All'], ['open','Open for submissions'], ['available','Verified constructions available'], ['waiting','Awaiting visualization']];
 function acceptsScope(it, scope) {
   if (scope === 'open') return openForSubmission(it);
   if (scope === 'available') return Boolean(F[it.id]);
@@ -737,7 +737,7 @@ function selectFamily(id) {
   renderAuthors(id);
 }
 function proofLabel(it) {
-  const labels = {some_sizes:'部分规模已证最优',full_window:'整个评测范围已证最优'};
+  const labels = {some_sizes:'Optimal at some sizes',full_window:'Optimal throughout the tested range'};
   return labels[it.row.proven_optimality] || '';
 }
 function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
@@ -814,8 +814,8 @@ function starHTML(it) {
   const dx = ((r() - .5) * 16).toFixed(1), dy = ((r() - .5) * 26).toFixed(1);
   const meta = [animationStatus(it), submissionStatus(it)];
   if (it.config) meta.push(configCoverageLabel(it.config));
-  if (!it.history && !it.config && Number.isFinite(it.official?.score)) meta.push('官方 Sol '+fmt(it.official.score));
-  if (it.score != null) meta.push(`社区最佳 <b style="--c:${bandLight(it.score)}">${fmt(it.score)}</b>`);
+  if (!it.history && !it.config && Number.isFinite(it.official?.score)) meta.push('Official Sol '+fmt(it.official.score));
+  if (it.score != null) meta.push(`Community best <b style="--c:${bandLight(it.score)}">${fmt(it.score)}</b>`);
   if (proofLabel(it)) meta.push(proofLabel(it));
   return `<li class="star${has ? '' : ' ghost'}" style="--dx:${dx}px;--dy:${dy}px"><button type="button" data-id="${esc(it.id)}" aria-label="${esc(it.id)} ${esc(it.zh)}">
     <canvas data-live="${esc(it.id)}"></canvas><span class="s-label"><b>${esc(it.id)}</b>${esc(it.zh)}</span><span class="s-meta">${meta.join(' · ')}</span></button></li>`;
@@ -823,10 +823,10 @@ function starHTML(it) {
 function regionHTML(a, list, filtering) {
   const all = items.filter(x => x.area === a.key);
   const sorted = sortFam(list), expanded = filtering || state.more.has(a.key), shown = expanded ? sorted : sorted.slice(0, LIMIT);
-  const stats = `${all.length} 个题组，<b>${all.filter(it => F[it.id]).length}</b> 个已有公开构造，${all.filter(openForSubmission).length} 个开放投稿。`;
-  const more = filtering || sorted.length <= LIMIT ? '' : `<button type="button" class="r-more" data-more="${a.key}">${expanded ? '收起' : `展开其余 ${sorted.length - LIMIT} 个星座`}</button>`;
+  const stats = `${all.length} problem families, <b>${all.filter(it => F[it.id]).length}</b> with verified constructions, ${all.filter(openForSubmission).length} accept submissions.`;
+  const more = filtering || sorted.length <= LIMIT ? '' : `<button type="button" class="r-more" data-more="${a.key}">${expanded ? 'Collapse' : `Show ${sorted.length - LIMIT} more`}</button>`;
   return `<section class="region" id="r-${a.key}" data-area="${a.key}">
-    <header class="r-side"><h3>${esc(a.zh)}</h3><p class="r-en">${esc(a.en)}</p><p class="r-intro">${esc(AREA_INTRO[a.key] || '')}</p><p class="r-stats">${stats}</p></header>
+    <header class="r-side"><h3>${esc(a.zh)}</h3><p class="r-intro">${esc(AREA_INTRO[a.key] || '')}</p><p class="r-stats">${stats}</p></header>
     <ul class="r-stars">${shown.map(starHTML).join('')}</ul>${more}</section>`;
 }
 function renderRegions() {
@@ -841,18 +841,18 @@ function renderRegions() {
     idx += `<a href="#r-${a.key}">${esc(a.zh)}<small>${list.length}</small></a>`;
   }
   $('regions').querySelectorAll('canvas[data-live]').forEach(cv => { io.unobserve(cv); live.delete(cv); });
-  $('regions').innerHTML = html || '<p class="count">没有匹配的题组。</p>';
+  $('regions').innerHTML = html || '<p class="count">No matching families.</p>';
   $('atlas-index').innerHTML = idx;
-  $('count').textContent = filtering ? `显示 ${shown} / ${items.length} 个题组` : `${items.length} 个题组，${D.areas.length} 个天区`;
+  $('count').textContent = filtering ? `Show ${shown} / ${items.length} problem families` : `${items.length} problem families, ${D.areas.length} fields`;
   const visible = items.filter(matches);
   if (visible.length && !visible.some(it=>it.id === state.selected)) selectFamily(visible[0].id);
-  $('catalog-table').innerHTML = visible.length ? `<table class="lbt"><thead><tr><th>题组</th><th>领域</th><th>投稿</th><th>公开构造</th><th>${pilot.config_feed ? '社区覆盖' : '官方 Sol'}</th><th>${pilot.config_feed ? '社区最佳五档均分' : '社区最佳'}</th></tr></thead><tbody>${visible.map(it =>
+  $('catalog-table').innerHTML = visible.length ? `<table class="lbt"><thead><tr><th>Problem family</th><th>Field</th><th>Submissions</th><th>Public construction</th><th>${pilot.config_feed ? 'Community coverage' : 'Official Sol'}</th><th>${pilot.config_feed ? 'The best five in the community' : 'Community best'}</th></tr></thead><tbody>${visible.map(it =>
     `<tr><td><button class="table-topic" type="button" data-id="${esc(it.id)}">${esc(it.id)}　${esc(it.zh)}</button> ${proofLabel(it)}</td><td>${esc(it.areaZh)}</td><td>${submissionStatus(it)}</td><td>${animationStatus(it)}</td><td>${pilot.config_feed ? (it.config ? configCoverageLabel(it.config) : '—') : Number.isFinite(it.official?.score) ? fmt(it.official.score) : '—'}</td><td>${fmt(it.score)}</td></tr>`
-  ).join('')}</tbody></table>` : '<p class="count">没有匹配的题组。</p>';
+  ).join('')}</tbody></table>` : '<p class="count">No matching families.</p>';
   $('regions').hidden = state.table;
   $('catalog-table').hidden = !state.table;
   $('atlas-index').hidden = state.table;
-  $('view-toggle').textContent = state.table ? '切换到星图' : '切换到表格';
+  $('view-toggle').textContent = state.table ? 'Atlas view' : 'Table view';
   $('view-toggle').setAttribute('aria-pressed', String(state.table));
   updateSelected();
   document.dispatchEvent(new CustomEvent('atlas-filter', {detail:visible.map(it => it.id)}));
@@ -877,7 +877,7 @@ $('catalog-table').onclick = e => {
   const button = e.target.closest('[data-id]');
   if (button) openModal(button.dataset.id,button);
 };
-const legend = [[null,'暂无接收'],[30,'低于 40'],[45,'40 至不足 50'],[50,'50 持平'],[60,'高于 50 至 65'],[80,'高于 65']];
+const legend = [[null,'No accepted score'],[30,'Less than 40'],[45,'40 to below 50'],[50,'50 · baseline'],[60,'Above 50 to 65'],[80,'Above 65']];
 $('score-legend').innerHTML = legend.map(([score,label]) => `<span><i style="background:${bandLight(score)}"></i>${label}</span>`).join('');
 renderRegions();
 
@@ -902,7 +902,7 @@ function miniBars(tiers) {
   return `<span class="mini">${tiers.map(tier => {
     const value = Math.max(0, Math.min(100, tier.score));
     const top = Math.min(50, 100 - value);
-    return `<i title="第 ${esc(tier.tier)} 档 · ${fmt(tier.score)}"><b style="top:${top}%;height:${Math.max(1.5, Math.abs(value-50))}%;--c:${band(value)}"></b></i>`;
+    return `<i title="Size ${esc(tier.tier)} · ${fmt(tier.score)}"><b style="top:${top}%;height:${Math.max(1.5, Math.abs(value-50))}%;--c:${band(value)}"></b></i>`;
   }).join('')}</span>`;
 }
 
@@ -918,20 +918,20 @@ function modalRecord() {
 
 function modalProgramInfo() {
   const r = modalRecord();
-  if (!r) return '<p class="board-note">本题暂无已评测程序。</p>';
+  if (!r) return '<p class="board-note">No evaluated program for this family yet.</p>';
   const official = modalProgram === officialOption;
-  const generation = {historical:'历史程序', current:'本轮程序', rerun:'重跑程序', expansion:'扩充题程序'}[r.generation];
-  const stateLabel = official ? ['官方 Sol','正式评测',generation].filter(Boolean).join(' · ')
-    : r.review_state === 'accepted' ? '已接收' : '已评测，待接收';
-  const links = [modalLink(r.pr_url, '查看 PR #' + r.pr_number),
-    modalLink(r.code_url, '提交 ' + (r.head_sha || '').slice(0, 9))].filter(Boolean);
+  const generation = {historical:'Historical program', current:'Current round of procedures', rerun:'Rerun Program', expansion:'Extension Program'}[r.generation];
+  const stateLabel = official ? ['Official Sol','Official evaluation',generation].filter(Boolean).join(' · ')
+    : r.review_state === 'accepted' ? 'Received' : 'Assessment pending receipt';
+  const links = [modalLink(r.pr_url, 'Inspect PR #' + r.pr_number),
+    modalLink(r.code_url, 'Submit ' + (r.head_sha || '').slice(0, 9))].filter(Boolean);
   const tiers = r.tiers || [];
   const metrics = ['wins', 'draws', 'losses'];
   const wdl = r.wdl ?? (tiers.length && tiers.every(t=>metrics.every(key=>Number.isFinite(t[key])))
     ? metrics.map(key=>tiers.reduce((sum,t)=>sum+t[key],0)) : null);
-  const scores = tiers.map(t => `第 ${esc(t.tier)} 档 ${fmt(t.score)}`).join('　');
+  const scores = tiers.map(t => `Size ${esc(t.tier)} ${fmt(t.score)}`).join('　');
   return `<p class="board-note">${stateLabel}　${links.join(' · ')}</p>
-    <table class="board"><thead><tr><th>五档均分</th><th>五档分布</th><th>胜－平－负</th></tr></thead>
+    <table class="board"><thead><tr><th>Five-size mean</th><th>Score distribution</th><th>Wins · ties · losses</th></tr></thead>
     <tbody><tr><td class="sc" style="color:${band(r.score)}">${fmt(r.score)}</td><td>${miniBars(tiers)}</td><td class="w">${wdl?.map(esc).join('－') ?? '—'}</td></tr></tbody></table>
     <p class="board-note">${scores}</p>`;
 }
@@ -941,10 +941,10 @@ function updateTier(chooseWinner) {
   const baseline = it.family.baselines?.tiers?.find(t => t.tier === modalTier);
   const r = modalRecord()?.tiers?.find(t => t.tier === modalTier);
   const winners = baseline?.winners || [];
-  const stats = r ? `本档归一化成绩 <b>${fmt(r.score)}</b> 分，${esc(r.wins)} 胜 ${esc(r.draws)} 平 ${esc(r.losses)} 负。` : '本档暂无程序成绩。';
+  const stats = r ? `Normalized score for this size: <b>${fmt(r.score)}</b> points, ${esc(r.wins)} wins ${esc(r.draws)} ties ${esc(r.losses)} losses.` : 'No verified result for this size yet.';
   const names = winners.map(k => `${esc(k)} · ${esc(METHODS[k] || k)}`).join('、');
-  $('ref-box').innerHTML = `<p class="ref-foot">${stats}</p><p class="ref-foot">获胜基线　<b>${names || '暂无记录'}</b></p>
-    <p class="board-note">四种基线各跑三次取中位数，沿题目优化方向选出最佳值。程序与参考持平得 50 分。</p>`;
+  $('ref-box').innerHTML = `<p class="ref-foot">${stats}</p><p class="ref-foot">Best baseline method　<b>${names || 'No record available'}</b></p>
+    <p class="board-note">Each baseline method runs three times. The best method median sets the reference. A tie with that reference earns 50 points.</p>`;
   for (const b of $('ref-tabs').children) {
     const active = Number(b.dataset.tier) === modalTier;
     b.classList.toggle('on', active);
@@ -958,7 +958,7 @@ function updateTier(chooseWinner) {
     return;
   }
   if (winners.length) {
-    $('ref-box').insertAdjacentHTML('beforeend','<p class="board-note">本版本尚无本档获胜方法的已校验公开构造。</p>');
+    $('ref-box').insertAdjacentHTML('beforeend','<p class="board-note">No verified public architecture for this version of the winning file.</p>');
   }
   if (mPlay) {
     const programIndex = modalProgram === officialOption ? mPlay.seq.findIndex(officialFrame)
@@ -999,7 +999,7 @@ function displayStage(now = performance.now()) {
     $('m-stages').querySelector('[data-redraw]').hidden = Boolean(frame.recorded);
     const official = officialFrame(frame);
     const n = frame.public_n ?? (official ? modalItem.official?.practice?.public_n : null) ?? fam.n;
-    $('m-practice-scale').textContent = (frame.objective_label || fam.objective.zh) + ' · 公开练习 n = ' + n + ' · ';
+    $('m-practice-scale').textContent = (frame.objective_label || fam.objective.zh) + ' · Public example n = ' + n + ' · ';
     const note = frame.note?.zh || frame.note || fam.note.zh;
     $('m-practice-note').textContent = note;
     const data = $('m-witness-data');
@@ -1007,9 +1007,9 @@ function displayStage(now = performance.now()) {
     if (data.hidden || data.open) fillWitnessData(data);
     $('m-canvas').setAttribute('aria-label',note);
     $('m-frame-name').textContent = STAGE_NAME(frame.stage);
-    $('m-practice-origin').textContent = official ? '官方 Sol · 已校验终态'
-      : frame.resultId ? '投稿程序 · 公开终态' : frame.recorded ? '公开练习记录'
-      : frame.archived ? '归档基线 · 公开终态' : '基线 · 公开终态';
+    $('m-practice-origin').textContent = official ? 'Official Sol · Validation of finality'
+      : frame.resultId ? 'The program for contributing to the paper. Public finality' : frame.recorded ? 'Public practice records'
+      : frame.archived ? 'Bases for archiving • Public finality' : 'Baseline • Open finality';
     for (const b of $('m-stages').querySelectorAll('[data-st]')) {
       const active = Number(b.dataset.st) === shownStage;
       b.classList.toggle('on', active);
@@ -1066,23 +1066,23 @@ function selectModalProgram(resultId, pin = true) {
 }
 
 function modalStage(fam) {
-  if (!fam) return '<div class="stage"><canvas id="m-canvas" aria-hidden="true"></canvas><div class="stage-empty">公开构造动画待补</div></div>';
+  if (!fam) return '<div class="stage"><canvas id="m-canvas" aria-hidden="true"></canvas><div class="stage-empty">No verified animation available yet.</div></div>';
   const stages = order(fam).map((f, i) =>
     `<button type="button" data-st="${i}">${esc(STAGE_NAME(f.stage))} ${esc(f.value)}</button>`).join('');
   const playButton = (mode,play,pause) => `<button type="button" data-play-mode="${mode}" data-play-label="${play}" data-pause-label="${pause}"${mode === 'recorded' ? ' data-replay' : ''}>${play}</button>`;
   const current = fam.frames.some(f => f.official || f.reference_current);
   const archive = fam.frames.some(f => f.archived);
   const controls = [];
-  if (current) controls.push(playButton('current','轮播本版构造','暂停本版轮播'));
-  if (archive) controls.push(playButton('atlas','轮播归档构造','暂停归档轮播'));
-  if (!current && !archive) controls.push(playButton('atlas','轮播构造','暂停轮播'));
-  if (modalItem.family.practice_example?.frames?.length) controls.push(playButton('recorded','播放练习记录','暂停练习回放'));
+  if (current) controls.push(playButton('current','Rotation version construction','Pause rotation of this page'));
+  if (archive) controls.push(playButton('atlas','Rotation Archive Construction','Pause archive rotation'));
+  if (!current && !archive) controls.push(playButton('atlas','Construction carousel','Time out for rebuff'));
+  if (modalItem.family.practice_example?.frames?.length) controls.push(playButton('recorded','Play Practice Record','Pause Playback'));
   const pending = modalItem.official?.model && !fam.frames.some(officialFrame)
-    ? '<p class="board-note">官方 Sol 公开构造动画待补。</p>' : '';
+    ? '<p class="board-note">Official Sol No verified animation available yet..</p>' : '';
   return `${pending}<div class="stage"><canvas id="m-canvas" role="img" aria-label="${esc(fam.note.zh)}"></canvas></div>
     <div class="stage-read"><div><span class="fr-v" id="m-val"></span><span class="fr-o"><span id="m-practice-scale"></span><span id="m-frame-name"></span></span></div></div>
-    <div class="stage-pills m-stage-pills" id="m-stages">${controls.join('')}<button type="button" data-redraw>重看构造</button>${stages}</div><p id="m-practice-note" class="note">${esc(fam.note.zh)}</p>
-    <details class="spec" id="m-witness-data" hidden><summary>公开构造原始数据</summary><pre></pre></details>`;
+    <div class="stage-pills m-stage-pills" id="m-stages">${controls.join('')}<button type="button" data-redraw>Replay construction</button>${stages}</div><p id="m-practice-note" class="note">${esc(fam.note.zh)}</p>
+    <details class="spec" id="m-witness-data" hidden><summary>Open construction of raw data</summary><pre></pre></details>`;
 }
 
 function download(it, ext) {
@@ -1118,30 +1118,30 @@ function renderModal(it, saved) {
   }
   const marker = proofLabel(it);
   const headlineScore = official?.score ?? it.score;
-  const score = headlineScore == null ? '<b style="color:var(--ink3)">—</b><span>暂无成绩</span>'
-    : `<b style="color:${band(headlineScore)}">${fmt(headlineScore)}</b><span>${official ? '官方 Sol' : '已接收最佳'} · 五档均分</span>`;
+  const score = headlineScore == null ? '<b style="color:var(--ink3)">—</b><span>No results yet</span>'
+    : `<b style="color:${band(headlineScore)}">${fmt(headlineScore)}</b><span>${official ? 'Official Sol' : 'Received Best'} · Five-size mean</span>`;
   const choices = records.map(r=>`<option value="${esc(r.result_id)}">${esc(programLabel(r))}</option>`);
-  if (official) choices.unshift(`<option value="${officialOption}">官方 Sol · 正式评测</option>`);
-  const picker = choices.length ? `<label>程序 <select id="m-program">${choices.join('')}</select></label>` : '';
-  const submission = open ? `<p>${modalLink(it.row.submission_url,'查看公开题面、检查器与投稿说明')}</p>
-    <div class="dl"><button type="button" data-dl="py">下载 solver.py 模板</button><button type="button" data-dl="json">下载 meta.json</button></div>` : '';
-  const direction = {max:'最大化',min:'最小化'}[it.direction];
+  if (official) choices.unshift(`<option value="${officialOption}">Official Sol · Official evaluation</option>`);
+  const picker = choices.length ? `<label>Program <select id="m-program">${choices.join('')}</select></label>` : '';
+  const submission = open ? `<p>${modalLink(it.row.submission_url,'View the public page, examiners and presentations')}</p>
+    <div class="dl"><button type="button" data-dl="py">Download solver.py Templates</button><button type="button" data-dl="json">Download meta.json</button></div>` : '';
+  const direction = {max:'Maximize',min:'Minimize'}[it.direction];
   const tabs = Array.from({length:it.row.tier_count},(_,i)=>
-    `<button type="button" data-tier="${i+1}">第${i+1}档</button>`).join('');
+    `<button type="button" data-tier="${i+1}">Size ${i+1}</button>`).join('');
   $('m-in').innerHTML = `<div class="m-head">
     <div style="min-width:0"><div class="m-meta"><span class="tile-id">${esc(id)}</span><span class="chip">${esc(it.areaZh)}</span>
-      <span class="chip">${it.history ? '旧协议 · 供浏览' : open ? '开放投稿' : '暂未开放投稿'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
-      <h2 id="m-title">${esc(it.zh)}<small>${esc(it.en)}</small></h2><p class="m-brief">${esc(it.briefZh)}</p></div>
-    <div style="display:flex;gap:16px;align-items:flex-start"><div class="m-score">${score}</div><button type="button" class="close" data-close aria-label="关闭">×</button></div></div>
+      <span class="chip">${it.history ? 'Archived protocol' : open ? 'Open submissions' : 'Closed to submissions'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
+      <h2 id="m-title">${esc(it.en)}</h2><p class="m-brief">${esc(it.briefZh)}</p></div>
+    <div style="display:flex;gap:16px;align-items:flex-start"><div class="m-score">${score}</div><button type="button" class="close" data-close aria-label="Close">×</button></div></div>
     <div class="m-body"><div>
-      <section class="panel"><div class="p-h"><h3>构造长什么样</h3><span id="m-practice-origin">${fam ? '公开练习' : '待补'}</span></div>${modalStage(fam)}</section>
-      <section class="panel def"><div class="p-h"><h3>题目定义</h3></div><p>${esc(it.row.definition || it.briefZh)}</p>
-        ${it.row.description_en ? `<p class="en">${esc(it.row.description_en)}</p>` : ''}
+      <section class="panel"><div class="p-h"><h3>Construction view</h3><span id="m-practice-origin">${fam ? 'Public example' : 'Pending'}</span></div>${modalStage(fam)}</section>
+      <section class="panel def"><div class="p-h"><h3>Problem definition</h3></div><p>${esc(it.row.definition || it.briefZh)}</p><div data-math-objective="${esc(it.id)}"></div>
+        
         ${submission}</section>
-      <section class="panel"><p class="src"><b>来源</b>　${esc(it.row.source_name || '暂无公开来源记录')}<br><b>评测版本</b>　${esc(it.row.benchmark_version || '暂无公开版本')}</p></section>
+      <section class="panel"><p class="src"><b>Source</b>　${esc(it.row.source_name || 'No open source records available')}<br><b>Protocol version</b>　${esc(it.row.benchmark_version || 'No public version available')}</p></section>
     </div><div>
-      <section class="panel"><div class="p-h"><h3>本题评测成绩</h3>${picker}</div><div id="m-program-info">${modalProgramInfo()}</div></section>
-      <section class="panel"><div class="p-h"><h3>五档成绩与获胜基线</h3><div class="ref-tabs" id="ref-tabs">${tabs}</div></div>
+      <section class="panel"><div class="p-h"><h3>Verified results</h3>${picker}</div><div id="m-program-info">${modalProgramInfo()}</div></section>
+      <section class="panel"><div class="p-h"><h3>Results and baselines by size</h3><div class="ref-tabs" id="ref-tabs">${tabs}</div></div>
         <div id="ref-box"></div></section>
     </div></div>`;
   if (!modal.open) modal.showModal();
@@ -1248,20 +1248,20 @@ function renderOfficialResults() {
   const measured = items.filter(it=>it.official?.model);
   const expanded = host.querySelector('details')?.open || false;
   if (!measured.length) {
-    host.textContent = pilot.data_kind === 'ui_fixture' ? '' : '官方实测版本待同步。';
+    host.textContent = pilot.data_kind === 'ui_fixture' ? '' : 'Officially measured version to be synchronized.';
     return;
   }
   const rows = measured.map(it=>{
     const model = it.official.model;
     return `<tr><td><button class="model-choice" type="button" data-official-id="${esc(it.id)}">${esc(it.id)}　${esc(it.zh)}</button></td>
       <td>${esc(model.model)} · ${esc(model.effort)}</td><td>${esc(generationTitle[model.generation] || model.generation)}</td>
-      <td class="num">${fmt(model.score)}</td><td>${F[it.id]?.frames.some(f=>f.official)?'已校验公开构造':'动画待补'}</td></tr>`;
+      <td class="num">${fmt(model.score)}</td><td>${F[it.id]?.frames.some(f=>f.official)?'Public construction verified':'Awaiting visualization'}</td></tr>`;
   }).join('');
   const verified = measured.filter(it => F[it.id]?.frames.some(frame => frame.official)).length;
   host.dataset.revision = pilot.official_feed.revision;
-  host.innerHTML = `<details ${expanded?'open':''}><summary>官方 Sol 逐题成绩 · ${measured.length} 题已测，${verified} 题有已校验的公开构造</summary>
-    <p class="lb-note">按题号排列。选择题名可查看五档成绩和公开练习。数据版本 <code>${esc(pilot.official_feed.revision.slice(0,12))}</code></p>
-    <div class="lb-table-wrap"><table class="lbt"><thead><tr><th>题组</th><th>模型</th><th>程序来源</th><th>五档均分</th><th>公开演示</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+  host.innerHTML = `<details ${expanded?'open':''}><summary>Official Sol Subject-by-issue achievements · ${measured.length} Question determined, ${verified} A verified public architecture</summary>
+    <p class="lb-note">Select the title to look at the results of the five grades and open exercises <code>${esc(pilot.official_feed.revision.slice(0,12))}</code></p>
+    <div class="lb-table-wrap"><table class="lbt"><thead><tr><th>Problem family</th><th>Model</th><th>Source of procedure</th><th>Five-size mean</th><th>Public Presentation</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 $('official-results').addEventListener('click', e=>{
   const button = e.target.closest('[data-official-id]');
@@ -1314,7 +1314,7 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
         const official_feed=checkOfficialFeed(await atlasJSON(document.body.dataset.official));
         if (pilot.official_feed?.revision !== official_feed.revision) applyAtlasRevision({official_feed});
       }
-    } catch (error) { console.warn('保留上一完整数据版本',error); }
+    } catch (error) { console.warn('Keep previous complete version of data',error); }
     finally { checking = false; }
   };
   window.setInterval(refresh,15000);
@@ -1323,7 +1323,7 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
 /* ---------------- per-configuration JSON pilot ---------------- */
 function configCoverageLabel(feed) {
   const count = feed.configurations.filter(cfg=>configPilotEntries(cfg).some(record=>record.kind === 'community')).length;
-  return '社区覆盖 ' + count + ' / ' + feed.configurations.length;
+  return 'Community coverage ' + count + ' / ' + feed.configurations.length;
 }
 
 function configObjective(value, includeExact=true) {
@@ -1332,7 +1332,7 @@ function configObjective(value, includeExact=true) {
   if (parts.length !== 2) return esc(text);
   const valueAsNumber = Number(parts[0])/Number(parts[1]);
   if (!Number.isFinite(valueAsNumber)) return esc(text);
-  return '<span title="' + esc(text) + '">≈ ' + new Intl.NumberFormat('zh-CN',{
+  return '<span title="' + esc(text) + '">≈ ' + new Intl.NumberFormat('en-US',{
     useGrouping:false, maximumFractionDigits:4
   }).format(valueAsNumber) + '</span>' + (includeExact ? '<small class="cfg-exact"> ' + esc(text) + '</small>' : '');
 }
@@ -1349,7 +1349,7 @@ function configScoreCells(configs, row, indexPrompt) {
     const record = row.records[index][0];
     return '<td class="num"><button class="model-choice" type="button" data-open-config="' +
       esc(configs[index].id) + '" data-open-entry="' + esc(record.id) + '" aria-label="' +
-      esc(indexPrompt+'，n = '+configs[index].n+'，'+fmt(score)+' 分') + '" title="完整得分 '+
+      esc(indexPrompt+', n = '+configs[index].n+', '+fmt(score)+' points') + '" title="Unrounded score '+
       esc(String(score))+'">' + fmt(score) + '</button></td>';
   }).join('');
 }
@@ -1363,16 +1363,16 @@ function renderConfigModelBoard() {
   const ids=Object.keys(pilot.config_feeds);
   if (ids.length>1) {
     const picker=document.createElement('select');
-    picker.setAttribute('aria-label','选择逐档题组');
+    picker.setAttribute('aria-label','Select a problem family');
     for (const id of ids) picker.add(new Option(id,id,false,id===feed.family_id));
     picker.onchange=()=>selectFamily(picker.value);
     $('lb-scope').append(picker);
   }
   $('author-family').value=feed.family_id;
   $('lb-scope-note').textContent = feed.family_id + ' · ' + feed.protocol_version +
-    ' · 每档独立生成，预算 '+feed.model_budget_seconds+' 秒 · 数据版本 '+feed.revision.slice(0,12);
+    ' · Independent budget per size: '+feed.model_budget_seconds+' seconds · Revision '+feed.revision.slice(0,12);
   if (!rows.length) {
-    $('lbt').innerHTML = '<tbody><tr><td>官方模型实测待补。</td></tr></tbody>';
+    $('lbt').innerHTML = '<tbody><tr><td>No official model runs for this protocol yet.</td></tr></tbody>';
     return;
   }
   const columns = feed.configurations.map(cfg=>'<th scope="col">n = '+cfg.n+'</th>').join('');
@@ -1383,8 +1383,8 @@ function renderConfigModelBoard() {
       esc(row.name)+(row.version ? '<small class="cfg-exact"> '+esc(row.version)+'</small>' : '')+'</td>'+
       configScoreCells(feed.configurations,row,row.name)+'<td>'+row.coverage+' / 5</td><td>'+fmt(row.total)+'</td></tr>';
   }).join('');
-  $('lbt').innerHTML = '<thead><tr><th>名次</th><th>官方模型</th>'+columns+
-    '<th>覆盖</th><th>五档均分</th></tr></thead><tbody>'+body+'</tbody>';
+  $('lbt').innerHTML = '<thead><tr><th>Name</th><th>Official model</th>'+columns+
+    '<th>Coverage</th><th>Five-size mean</th></tr></thead><tbody>'+body+'</tbody>';
 }
 
 function configEntryButton(cfg, record) {
@@ -1392,17 +1392,17 @@ function configEntryButton(cfg, record) {
     '" data-open-entry="' + esc(record.id) + '">' + esc(record.author_name) + '</button>';
 }
 function configReplication(record) {
-  return record.replication ? '公开构造复现' : '—';
+  return record.replication ? 'Published Base replication' : '—';
 }
 
 function configResultScore(record) {
   const rounded=fmt(record.score);
   const slight=rounded==='50.00' && !record.replication ?
-    {win:'略优于 Base',loss:'略低于 Base'}[record.outcome] : null;
+    {win:'Slightly above the Base',loss:'Slightly below the Base'}[record.outcome] : null;
   const precision=esc(String(record.score));
-  return '<span title="完整得分 '+precision+'"><b style="color:'+band(record.score)+'">'+rounded+'</b> 分</span>'+
-    (slight ? ' · '+slight+'<small class="cfg-exact">完整得分 '+precision+'</small>' : '')+
-    (record.replication ? ' · 公开构造复现' : '');
+  return '<span title="Unrounded score '+precision+'"><b style="color:'+band(record.score)+'">'+rounded+'</b> points</span>'+
+    (slight ? ' · '+slight+'<small class="cfg-exact">Unrounded score '+precision+'</small>' : '')+
+    (record.replication ? ' · Published Base replication' : '');
 }
 
 function renderConfigAuthorBoard() {
@@ -1416,8 +1416,8 @@ function renderConfigAuthorBoard() {
     const [best,...earlier] = row.records[configBoardIndex];
     if (previous!==best.score) rank=index+1;
     previous=best.score;
-    const history = earlier.length ? '<details><summary>其他投稿 '+earlier.length+' 份</summary>' + earlier.map(record=>
-      '<p class="lb-note">'+configEntryButton(cfg,record)+' · '+fmt(record.score)+' 分 · '+
+    const history = earlier.length ? '<details><summary>Other submissions: '+earlier.length+'</summary>' + earlier.map(record=>
+      '<p class="lb-note">'+configEntryButton(cfg,record)+' · '+fmt(record.score)+' points · '+
       configObjective(record.objective)+' · '+publicBoardLink(record.pr_url,'PR')+'</p>').join('')+'</details>' : '';
     return '<tr><td>'+rank+'</td><td>'+configEntryButton(cfg,best)+history+'</td><td class="num">'+
       configObjective(best.objective)+'</td><td>'+configResultScore({...best,replication:false})+'</td><td>'+configReplication(best)+
@@ -1434,11 +1434,11 @@ function renderConfigAuthorBoard() {
     return '<tr><td>'+(row.total===null ? '—' : rank)+'</td><td>'+esc(row.name)+'</td><td>'+
       row.coverage+' / 5</td><td>'+fmt(row.total)+'</td></tr>';
   });
-  $('author-board').innerHTML = '<label>公开规模 <select data-config-board>'+
+  $('author-board').innerHTML = '<label>Public size <select data-config-board>'+
     configs.map((item,i)=>'<option value="'+i+'"'+(item===cfg?' selected':'')+'>n = '+item.n+'</option>').join('')+
-    '</select></label><h3>单档榜</h3>'+(boardRows.length ? configTable(['名次','作者','原始目标值','分数','复现','提交'],boardRows) :
-    '<p class="lb-note">本档已有 Base，等待社区提交。</p>')+'<h3>题组总榜</h3>'+
-    (totals.length ? configTable(['名次','作者','覆盖','五档均分'],totals) : '<p class="lb-note">暂无社区实测。集齐五档才计算题组均分。</p>');
+    '</select></label><h3>Configuration leaderboard</h3>'+(boardRows.length ? configTable(['Name','Author','Objective','Score','Replication','Submit'],boardRows) :
+    '<p class="lb-note">The Base is verified. This size has no community submissions yet.</p>')+'<h3>Family standings</h3>'+
+    (totals.length ? configTable(['Name','Author','Coverage','Five-size mean'],totals) : '<p class="lb-note">No verified community results yet.</p>');
   renderConfigCurve();
 }
 
@@ -1454,38 +1454,38 @@ function renderConfigCurve() {
   const marks = feed.configurations.map((cfg,index)=>{
     const score=selected?.scores[index];
     const dot=score == null ? '' : '<circle class="cv-dot on" style="--c:#3b6fe0" r="5" cx="'+x(index)+'" cy="'+y(score)+
-      '"><title>n = '+cfg.n+' · '+fmt(score)+' 分</title></circle><text class="cv-t" text-anchor="middle" x="'+x(index)+'" y="'+
+      '"><title>n = '+cfg.n+' · '+fmt(score)+' points</title></circle><text class="cv-t" text-anchor="middle" x="'+x(index)+'" y="'+
       (y(score)-12)+'">'+fmt(score)+'</text>';
     return dot+'<text class="cv-t" text-anchor="middle" x="'+x(index)+'" y="263">n = '+cfg.n+'</text>';
   }).join('');
-  const select = series.length ? '<label>成绩记录 <select data-config-curve>'+series.map((row,i)=>
+  const select = series.length ? '<label>Result <select data-config-curve>'+series.map((row,i)=>
     '<option value="'+i+'"'+(row===selected?' selected':'')+'>'+esc(row.name+(row.version?' · '+row.version:''))+'</option>').join('')+'</select></label>' : '';
-  $('lb-curve').innerHTML=select+'<svg viewBox="0 0 620 280" role="img" aria-label="公开规模的独立成绩，50 分为 Base">'+axes+marks+'</svg>';
-  $('curve-finding').textContent=selected ? selected.name+' · '+selected.coverage+' / 5 档已有成绩'
-    : '暂无成绩。虚线是每档 Base 的 50 分。';
+  $('lb-curve').innerHTML=select+'<svg viewBox="0 0 620 280" role="img" aria-label="Independent achievements on an open scale, 50 Division Base">'+axes+marks+'</svg>';
+  $('curve-finding').textContent=selected ? selected.name+' · '+selected.coverage+' / 5 sizes completed'
+    : 'No scores yet. The reference line marks 50 points.';
 }
 
 function configPilotCopy() {
   const hero = document.querySelector('.hero .lede');
-  hero.innerHTML = '浏览 <b id="n-fam">…</b> 个数学构造题组、<b id="n-areas">…</b> 个天区。逐档试点开放 ' + Object.keys(pilot.config_feeds).length + ' 个题组，每题五个公开规模 n，任选一档提交 JSON，平台验证构造并评分。';
-  document.querySelector('.about-lead p').textContent='每档提交一个具体的数学对象。平台复验公开构造、跨规模迁移和九次内部搜索的结果，按题目目标选最佳 Base。迁移构造注明原规模与目标规模。';
+  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length + ' families accept submissions. Choose one of five public sizes and submit a construction as JSON.';
+  document.querySelector('.about-lead p').textContent='For each size, the evaluator verifies a concrete construction and measures its objective. A Base may come from a published construction, a cross-size transfer or an internal search.';
   document.querySelector('.steps').innerHTML=[
-    ['选择公开规模','打开试点题卡，从五个 n 中选择一档。'],
-    ['提交构造 JSON','按当前档的字段说明提交具体数学对象。'],
-    ['验证并比较 Base','平台独立重算目标值。注明出处并原样复现本档 Base 得 50 分。'],
-    ['查看成绩','每档单独上榜。五档都有有效成绩后，以各档最佳成绩等权计算总分。']
-  ].map(([name,body])=>'<li><h3>'+name+'</h3><p>'+body+'</p></li>').join('');
-  document.querySelector('#board .sec-sub').textContent='逐档 JSON 试点的实测成绩。官方模型每个 n 独立生成。';
-  document.querySelector('#authors .sec-sub').textContent='所选公开规模的个人最佳成绩，以及同一题组的五档总榜。';
-  $('author-family').closest('label').hidden=Object.keys(pilot.config_feeds).length===1;
-  document.querySelector('#scaling h2').textContent='五档成绩对照';
-  document.querySelector('#scaling .ch-text > p').textContent='五个公开规模可以使用五份不同的 JSON 构造。缺档留空，虚线表示该档 Base。';
-  document.querySelector('#scaling .ch-hint').textContent='选择一位作者或模型，查看各档独立成绩。';
+    ['Choose a size','Open a problem and select one of its five public configurations.'],
+    ['Build a construction','Submit one mathematical object as a JSON file.'],
+    ['Verify the objective','The evaluator independently checks feasibility. An exact, cited replication of the Base earns 50 points.'],
+    ['Compare results','Each size has its own leaderboard. The five-size mean is available when an author has a verified result at every size.']
+  ].map(([title,body])=>'<li><h3>'+title+'</h3><p>'+body+'</p></li>').join('');
+  document.querySelector('#board .sec-sub').textContent='Official model runs use an independent generation budget for each size.';
+  document.querySelector('#authors .sec-sub').textContent='View each author’s best verified construction for a size and their overall result across five sizes.';
+  $('author-family').closest('label').hidden=Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length===1;
+  document.querySelector('#scaling h2').textContent='Scores across five sizes';
+  document.querySelector('#scaling .ch-text > p').textContent='Each size accepts its own JSON construction. Missing scores are left blank. The dashed line marks the Base.';
+  document.querySelector('#scaling .ch-hint').textContent='Select an author or a model to see scores by size.';
   $('domains').hidden=true;
-  $('score-legend').setAttribute('aria-label','试点题组社区五档总分图例');
+  $('score-legend').setAttribute('aria-label','The pilot cluster’s total five-tier community breakdown');
   if (pilot.config_feed.data_kind === 'ui_fixture') {
     $('data-notice').hidden=false;
-    $('data-notice').textContent='联调测试数据 · 成绩和投稿记录为虚构示例';
+    $('data-notice').textContent='Test fixture: these submissions and scores are illustrative.';
   }
 }
 
@@ -1502,50 +1502,50 @@ function renderConfigModal(item, saved) {
     configModal.entryId='base';
   }
   const scaleButtons=feed.configurations.map(candidate=>
-    `<button type="button" data-cfg-change="${esc(candidate.id)}" aria-label="公开规模 n = ${candidate.n}"
+    `<button type="button" data-cfg-change="${esc(candidate.id)}" aria-label="Public size n = ${candidate.n}"
        aria-pressed="${candidate===cfg}"><span aria-hidden="true" class="cfg-n-label">n = </span>${candidate.n}</button>`).join('');
   const markers=scene?.frames.map((frame,index)=>
-    `<button type="button" data-cfg-marker="${esc(frame.resultId)}" aria-label="${esc('选择第 '+(index+1)+' 个构造，'+frame.stage)}"
+    `<button type="button" data-cfg-marker="${esc(frame.resultId)}" aria-label="${esc('Select No '+(index+1)+' Query, '+frame.stage)}"
        title="${esc(frame.stage)}" aria-pressed="false"></button>`).join('') || '';
   const isPacking=feed.family_id==='PK06';
   const definition = isPacking
-    ? `将半径分别为 1 至 ${cfg.n} 的圆盘放入同一圆内，圆盘两两不重叠。<br>求能够容纳它们的最小外接圆半径 <i>R</i>。`
+    ? `Pack disks of radii 1 through ${cfg.n} into the smallest circle centered at the origin. Tangency is allowed; disk interiors must be disjoint. Let <i>c</i><sub>i</sub> denote the center of disk <i>i</i>.`
     : esc(item.row.definition || item.briefZh);
   const proof=item.row.proven_optimality ? `<span class="chip">${proofLabel(item)}</span>` : '';
   const board=renderConfigModalRanking(cfg);
   $('m-in').innerHTML=`<header class="m-head cfg-head"><div>
-      <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>逐档 JSON 试点</span>${proof}</div>
-      <h2 id="m-title" tabindex="-1" autofocus>${esc(item.zh)}<small lang="en">${esc(item.en)}</small></h2>
-    </div><button class="close" type="button" data-close aria-label="关闭题卡">×</button></header>
-    <div class="cfg-options"><div class="tabs" role="group" aria-label="公开规模">${scaleButtons}</div></div>
+      <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>Verified JSON submissions</span>${proof}</div>
+      <h2 id="m-title" tabindex="-1" autofocus>${esc(item.en)}</h2>
+    </div><button class="close" type="button" data-close aria-label="Close the card">×</button></header>
+    <div class="cfg-options"><div class="tabs" role="group" aria-label="Public size">${scaleButtons}</div></div>
     <div class="m-body cfg-body">
       <div class="cfg-study">
         <section class="cfg-definition" aria-labelledby="cfg-definition-title">
-          <h3 id="cfg-definition-title">题目定义</h3><p>${definition}</p>
+          <h3 id="cfg-definition-title">Problem definition</h3><p>${definition}</p><div data-math-objective="${esc(item.id)}"></div>
           ${cfg.constraints ? `<p>${esc(cfg.constraints)}</p>` : ''}
         </section>
         <figure class="cfg-figure"><div class="stage cfg-stage">
-          ${scene ? '<canvas id="cfg-canvas" role="img"></canvas>' : '<div class="stage-empty">几何待补</div>'}
+          ${scene ? '<canvas id="cfg-canvas" role="img"></canvas>' : '<div class="stage-empty">No geometric view available</div>'}
           <span id="cfg-origin" class="cfg-origin"></span>
           ${scene ? `<div class="cfg-stage-tools"><div class="cfg-stage-actions">
-              <button type="button" data-cfg-play>暂停</button>
-              <button type="button" data-cfg-replay title="重看聚星入场">重看</button>
-            </div><div class="cfg-position"><div class="cfg-markers" role="group" aria-label="轮播构造">${markers}</div>
+              <button type="button" data-cfg-play>Pause</button>
+              <button type="button" data-cfg-replay title="Replay this construction">Replay</button>
+            </div><div class="cfg-position"><div class="cfg-markers" role="group" aria-label="Construction carousel">${markers}</div>
             <span id="cfg-frame-number"></span></div></div>` : ''}
         </div>
         <figcaption id="cfg-objective"><div class="cfg-reading">
-          <span>${isPacking?'外接圆半径':'原始目标值'} <strong id="cfg-approx"></strong></span><span id="cfg-score"></span>
+          <span>${isPacking?'Enclosing radius':'Objective'} <strong id="cfg-approx"></strong></span><span id="cfg-score"></span>
         </div><div id="cfg-sources"></div>
         </figcaption></figure>
       </div>
       <div class="cfg-aside cfg-results">
         <section aria-labelledby="cfg-official-title" data-cfg-board="official">
-          <div class="cfg-section-head"><h3 id="cfg-official-title">官方模型</h3><span>n = ${cfg.n}</span></div>
+          <div class="cfg-section-head"><h3 id="cfg-official-title">Official model</h3><span>n = ${cfg.n}</span></div>
           ${board.official}
         </section>
         <section id="cfg-submit" data-cfg-submission></section>
         <section aria-labelledby="cfg-results-title" data-cfg-board="community">
-          <div class="cfg-section-head"><h3 id="cfg-results-title">本档构造者排名</h3><span>个人最佳 · 前 ${CONFIG_SHOWCASE_LIMIT} 名</span></div>
+          <div class="cfg-section-head"><h3 id="cfg-results-title">Top contributors</h3><span>Personal best · Top ${CONFIG_SHOWCASE_LIMIT}</span></div>
           ${board.community}
         </section>
       </div>
@@ -1596,12 +1596,12 @@ function configModalResult(record, rank=null) {
   const name=record.model_version==='gpt-6.2-sol · high' ? 'Sol High' : record.author_name;
   const official=record.kind==='model' ? ' data-cfg-official' : '';
   const ranked=rank===null ? '' : ` data-cfg-ranked="${rank}"`;
-  const number=rank===null ? '' : `<span class="cfg-place" aria-label="第 ${rank} 名">${rank}</span>`;
+  const number=rank===null ? '' : `<span class="cfg-place" aria-label="Rank ${rank}">${rank}</span>`;
   const pr=record.pr_url?.match(/\/pull\/(\d+)\/?$/);
   const reference=rank===null && pr ? `<small>PR #${pr[1]}</small>` : '';
   return `<li><button type="button" class="cfg-result" data-cfg-entry="${esc(record.id)}"${ranked}${official} aria-pressed="false"
-    title="${esc(record.author_name+' · '+record.score+' 分')}">${number}<span class="cfg-who">${esc(name)}
-    ${record.replication?'<small>复现 Base</small>':''}${reference}</span>
+    title="${esc(record.author_name+' · '+record.score+' points')}">${number}<span class="cfg-who">${esc(name)}
+    ${record.replication?'<small>Base replication</small>':''}${reference}</span>
     <span class="cfg-result-score">${fmt(record.score)}</span></button></li>`;
 }
 
@@ -1611,12 +1611,12 @@ function renderConfigModalRanking(cfg) {
   const authors=records.filter(record=>record.kind==='community');
   const places=configCommunityPlaces(cfg,authors);
   const list=rows=>`<ul>${rows.map(record=>configModalResult(record)).join('')}</ul>`;
-  const extraModels=models.length>1 ? `<details id="cfg-more-models" class="cfg-more-results"><summary>其他官方记录 · ${models.length-1}</summary>
+  const extraModels=models.length>1 ? `<details id="cfg-more-models" class="cfg-more-results"><summary>Other official records · ${models.length-1}</summary>
     ${list(models.slice(1))}</details>` : '';
   return {
-    official:models.length ? list([models[0]])+extraModels : '<p class="cfg-empty">本档暂无官方模型成绩。</p>',
+    official:models.length ? list([models[0]])+extraModels : '<p class="cfg-empty">No official model results for this size yet.</p>',
     community:places.length ? `<ol>${places.map(({record,rank})=>configModalResult(record,rank)).join('')}</ol>` :
-      '<p class="cfg-empty">本档暂无已排名的社区构造者。</p>',
+      '<p class="cfg-empty">No ranked community submissions for this size yet.</p>',
 
   };
 }
@@ -1639,17 +1639,17 @@ function renderConfigReadout(note) {
   const references=source ? [
     configBaseLabel(cfg), publicBoardLink(source.url,source.label)
   ] : [
-    record.kind==='model'?'官方模型':'社区构造', record.pr_url && publicBoardLink(record.pr_url,'查看 PR'),
-    record.source_url && publicBoardLink(record.source_url,'查看来源')
+    record.kind==='model'?'Official model':'Community construction', record.pr_url && publicBoardLink(record.pr_url,'Inspect PR'),
+    record.source_url && publicBoardLink(record.source_url,'View Source')
   ];
   for (const alias of frame?.aliases || []) {
     if (alias.id!==entryId && alias.id!=='base') {
-      const credit=alias.author_name+(alias.replication?' 复现':' · 相同构造');
+      const credit=alias.author_name+(alias.replication?' Replication':' · The same construction');
       references.push(publicBoardLink(alias.pr_url,credit));
     }
   }
   $('cfg-sources').innerHTML=references.filter(Boolean).join(' · ');
-  $('cfg-canvas')?.setAttribute('aria-label',$('cfg-origin').textContent+'。'+(note || '已验证构造。'));
+  $('cfg-canvas')?.setAttribute('aria-label',$('cfg-origin').textContent+'.'+(note || 'Verified Structure.'));
   for (const button of modal.querySelectorAll('.cfg-result')) {
     button.setAttribute('aria-pressed',String(button.dataset.cfgEntry===entryId));
   }
@@ -1658,13 +1658,13 @@ function renderConfigReadout(note) {
     for (const marker of modal.querySelectorAll('[data-cfg-marker]')) {
       marker.setAttribute('aria-pressed',String(index>=0 && marker.dataset.cfgMarker===frame.resultId));
     }
-    $('cfg-frame-number').textContent=index<0?'手选':(index+1)+' / '+scene.frames.length;
+    $('cfg-frame-number').textContent=index<0?'Selected':(index+1)+' / '+scene.frames.length;
     const play=modal.querySelector('[data-cfg-play]');
     play.hidden=reduced || scene.frames.length<2;
     play.disabled=play.hidden;
     play.dataset.playing=String(playing);
-    play.textContent=playing?'暂停':'轮播';
-    play.setAttribute('aria-label',playing?'暂停轮播':'恢复轮播');
+    play.textContent=playing?'Pause':'Play';
+    play.setAttribute('aria-label',playing?'Time out for rebuff':'Revert');
     modal.querySelector('[data-cfg-replay]').hidden=reduced;
   }
 }
@@ -1818,6 +1818,6 @@ if (q.get('at') === 'catalogue') $('catalogue').scrollIntoView();
 })().catch(error => {
   const notice = document.getElementById('data-notice');
   notice.hidden = false;
-  notice.textContent = '公开数据未能载入。请刷新页面，或打开已生成的离线预览。';
+  notice.textContent = 'Open data is not loaded. Please refresh the page or open the generated offline preview.';
   console.error(error);
 });

@@ -1,4 +1,4 @@
-AC13 · 最大无平方差整数集
+AC13 · Square-difference-free sets
 
 Development range (inclusive): 480–2700. Public practice n: 20, 40, 80. The five scoring sizes are private.
 

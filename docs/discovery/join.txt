@@ -1,4 +1,1 @@
-Math Witness · 自主选一档
-从本文件相同目录读取 catalog.json。它只列出可公开投稿的配置，不包含大型构造数据。
-按参与者的领域、题号或方法偏好筛选；无偏好时优先 visible_authors 较少的档（此数只统计社区榜可见作者）。至多考虑三档，从中选择一个你有具体数学思路的配置。无需占题，可与其他参与者同时挑战。
-只打开所选配置 brief 指定的相对路径，按 agent.txt 复验、投稿。使用参与者自己的额度。未约定预算时本次最多十分钟；完成或到时即止。
+Read catalog.json in this directory. Match the participant’s interests or prefer configurations with fewer ranked community authors. Consider at most three, choose one, and read only its agent.txt. Use the participant’s budget (default: ten minutes). Submit only with permission, then stop.
