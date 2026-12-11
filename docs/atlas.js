@@ -260,6 +260,7 @@ function layout() {
   }
 }
 layout();
+document.querySelector('.initial-packing')?.remove();
 
 let focusDrawing = null;
 const zoom = {id: null, t: 0, target: 0, from: null, play: null, seq: null, fam: null};
