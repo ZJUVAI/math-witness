@@ -1,0 +1,11 @@
+Math Witness · PK06 不等圆装填 · n=185 · pk06-json-v4
+本次只求解这一档。将半径 1 到 n 的圆盘装入以原点为圆心的外圆，最小化外接半径 R。允许相切，圆盘内部不得相交。
+交付一个 UTF-8 construction.json（最多 1 MiB）。顶层为 R 和 centers。按半径 1 到 n 顺序给出 n 对圆心坐标。数值用整数或精确有理数字符串，每个分子、分母最多 64 位。
+研究可以联网、引用公开构造。使用参与者自己的工具和预算。请先提出一种具体可试的数学思路。
+公开题面 https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/PK06
+用 git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git 获取工作副本；已有工作副本可直接使用对应版本。
+先读 join.txt、config-json/PK06/README.md，核对 manifest.json 里本档版本和 Base。版本变化则停止并告知参与者。
+先在仓库根目录运行 python3 tools/submit_config.py PK06 n-185 construction.json --version pk06-json-v4 --dry-run
+使用公开构造请附 --source URL；原样复现本档 Base 加 --reproduction。由验证器重算目标值。
+仅在参与者已授权发布且本地复验通过后，用本人已登录的 gh 将 --dry-run 改为 --submit，助手会使用或创建个人 fork 并向上游发一份 PR。
+返回目标值、用时、来源和 PR 链接或未投稿原因。到达预算、完成本档或发出 PR 即结束，不接下一档。

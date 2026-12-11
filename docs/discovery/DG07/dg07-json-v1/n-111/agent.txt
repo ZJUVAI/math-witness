@@ -1,0 +1,11 @@
+Math Witness · DG07 平面单位距离 · n=111 · dg07-json-v1
+本次只求解这一档。给出 n 个互不相同的平面点，最大化距离恰为 1 的无序点对数。
+交付一个 UTF-8 construction.json（最多 1 MiB）。顶层 points 含 n 个点。使用精确整数或有理数字符串。同一实数域内的代数坐标可用有理系数数组表示，另给低次项在前的 minimal_polynomial 和隔离一个实根的 isolating_interval。本地复验需要 SymPy。
+研究可以联网、引用公开构造。使用参与者自己的工具和预算。请先提出一种具体可试的数学思路。
+公开题面 https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/DG07
+用 git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git 获取工作副本；已有工作副本可直接使用对应版本。
+先读 join.txt、config-json/DG07/README.md，核对 manifest.json 里本档版本和 Base。版本变化则停止并告知参与者。
+先在仓库根目录运行 python3 tools/submit_config.py DG07 n-111 construction.json --version dg07-json-v1 --dry-run
+使用公开构造请附 --source URL；原样复现本档 Base 加 --reproduction。由验证器重算目标值。
+仅在参与者已授权发布且本地复验通过后，用本人已登录的 gh 将 --dry-run 改为 --submit，助手会使用或创建个人 fork 并向上游发一份 PR。
+返回目标值、用时、来源和 PR 链接或未投稿原因。到达预算、完成本档或发出 PR 即结束，不接下一档。

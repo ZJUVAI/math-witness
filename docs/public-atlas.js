@@ -95,11 +95,18 @@ function checkOfficialFeed(feed) {
 
 async function loadAtlasSnapshot() {
   const embedded = document.getElementById('pilot-snapshot');
-  if (embedded) return JSON.parse(embedded.textContent);
+  if (embedded) {
+    const snapshot = JSON.parse(embedded.textContent);
+    if (snapshot.config_pilot) Object.assign(snapshot,configAtlasFeeds(snapshot.config_pilot));
+    return snapshot;
+  }
   const snapshot = await atlasJSON(document.body.dataset.snapshot);
   if (snapshot.data_kind !== 'ui_fixture' && document.body.dataset.official) {
     try { snapshot.official_feed = checkOfficialFeed(await atlasJSON(document.body.dataset.official)); }
     catch (error) { console.warn('官方数据暂不可用',error); }
+  }
+  if (document.body.dataset.configPilot) {
+    Object.assign(snapshot,configAtlasFeeds(await atlasJSON(document.body.dataset.configPilot)));
   }
   return snapshot;
 }
@@ -144,6 +151,7 @@ const METHOD_LABELS = new Set(['G','L','S','M']);
 function publicAtlas(pilot, scoreInk) {
   const frames = Object.create(null), areas = new Map();
   const releases = new Map(pilot.competition_catalog.map(row=>[row.family_id,row]));
+  const configs = pilot.config_feed;
   const items = (pilot.atlas_catalog || pilot.catalog).map(metadata => {
     const id = metadata.family_id, row = {...metadata,...releases.get(id)};
     const entry = pilot.official_feed?.families[id];
@@ -153,12 +161,15 @@ function publicAtlas(pilot, scoreInk) {
       family.author_leaderboard = entry.author_leaderboard;
       family.baselines = {...family.baselines,tiers:entry.baselines.tiers};
     }
-    const best = family.author_leaderboard[0]?.score ?? null;
+    const config = pilot.config_feeds?.[id] || (configs?.family_id === id ? configs : null);
+    const configBest = config && configPilotStanding(config,'community')[0];
+    const history = Boolean(configs && !config);
+    const best = configs ? config ? configBest?.total ?? null : null : family.author_leaderboard[0]?.score ?? null;
     const areaZh = row.area_name || row.area;
     if (!areas.has(row.area)) areas.set(row.area,{key:row.area,zh:areaZh,en:row.area_en||row.area,count:0});
     areas.get(row.area).count++;
     const official = entry ? {...entry,score:entry.model?.score ?? null} : null;
-    const construction = mergePublicScenes(row,family,official);
+    const construction = config ? configPilotScene(row,config.configurations[0]) : mergePublicScenes(row,family,official);
     if (construction) {
       for (const frame of construction.frames) {
         // Archived elements are shared with the historical reference. Keep its geometry immutable.
@@ -167,7 +178,7 @@ function publicAtlas(pilot, scoreInk) {
       frames[id] = construction;
     }
     return {id,zh:row.title_zh,en:row.title_en,briefZh:row.description,track:row.track,
-      area:row.area,areaZh,areaEn:row.area_en||row.area,direction:row.direction,score:best,official,row,family};
+      area:row.area,areaZh,areaEn:row.area_en||row.area,direction:row.direction,score:best,official,row,family,config,history};
   });
   return {items,areas:[...areas.values()],frames};
 }

@@ -1,6 +1,6 @@
 /* Turn a verified public return value into Round 19 canvas primitives.
    The drawing describes one terminal object. Scores and objective values come from the feed. */
-function officialConstruction(id, practice, direction, view) {
+function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
   if (!Number.isInteger(practice?.public_n) || practice.public_n <= 0 ||
       practice.objective == null || practice.witness == null) return null;
   const n = practice.public_n;
@@ -199,6 +199,14 @@ function officialConstruction(id, practice, direction, view) {
     const pts=list('points').map(p=>(Array.isArray(p) ? p : [p.x,p.y]).map(coord));
     const projected=id==='DG03' ? pts.map(([x,y,z])=>[(x-y)*Math.sqrt(3)/2,z-(x+y)/2]) : pts;
     const screen=id==='DC03' ? pts.map(([x,y])=>[pad+usable*x,1-pad-usable*y]) : fitPoints(projected);
+    if (id==='DG07' && practice.unit_edges) {
+      const edges=practice.unit_edges;
+      if (edges.length!==Number(practice.objective) || edges.some(([i,j])=>
+          !Number.isInteger(i) || !Number.isInteger(j) || i<0 || i>=j || j>=n)) {
+        throw Error('单位边清单与已验证目标不符');
+      }
+      for (const [i,j] of edges) seg(screen[i],screen[j],'line','unit-'+i+'-'+j);
+    }
     if (id==='DG13') {
       for (const [a,b,c] of witness.lines) {
         const incident = pts.map(([x,y],i)=>a*x+b*y===c?i:-1).filter(i=>i>=0);
@@ -207,7 +215,7 @@ function officialConstruction(id, practice, direction, view) {
       }
     }
     screen.forEach(p=>dot(...p,'on',.006));
-    note=id==='DG03' ? '每个亮点表示一个选中的整点。采用等轴投影，重合投影对应不同空间点。'
+    note=id==='DG07' && practice.unit_edges ? n+' 个点，'+practice.unit_edges.length+' 条精确验证的单位边。' : id==='DG03' ? '每个亮点表示一个选中的整点。采用等轴投影，重合投影对应不同空间点。'
       : id==='DG13' ? '亮点表示所选整点，每条提交的直线在其最外侧两个关联点之间画出线段。'
       : '亮点表示所提交点集的平面坐标，横纵轴使用相同比例。';
   }
@@ -280,10 +288,17 @@ function officialConstruction(id, practice, direction, view) {
         if (!(radius > 0)) return null;
         const disks=witness.centers.map(([x,y],i)=>[scalar(x),scalar(y),id==='PK06' ? i+1 : 1]);
         if (disks.some(row=>!row.every(Number.isFinite))) return null;
-        const extent=Math.max(radius,...disks.map(([x,y,r])=>Math.max(Math.abs(x),Math.abs(y))+r));
+        const extent=Math.max(sharedRadius,radius,...disks.map(([x,y,r])=>Math.max(Math.abs(x),Math.abs(y))+r));
         const factor=.42/extent;
-        disk(.5,.5,radius*factor,'hot');
-        for (const [x,y,r] of disks) disk(.5+x*factor,.5-y*factor,r*factor,'a');
+        if (id==='PK06') {
+          els.push({t:'circle',k:'container',x:.5,y:.5,r:radius*factor,c:'hot'});
+          for (const [x,y,r] of disks) {
+            els.push({t:'circle',k:'radius-'+r,x:.5+x*factor,y:.5-y*factor,r:r*factor,c:'a'});
+          }
+        } else {
+          disk(.5,.5,radius*factor,'hot');
+          for (const [x,y,r] of disks) disk(.5+x*factor,.5-y*factor,r*factor,'a');
+        }
         showWitness=true;
         note=id==='PK06' ? '珊瑚色为容器，蓝色圆盘按半径 1 到 n 及提交中心绘制。'
           : '珊瑚色为要覆盖的圆盘，蓝色为提交的单位圆盘。';
