@@ -1,11 +1,15 @@
-# DG07 · 平面单位距离（逐档 PR 试点）
+# DG07 · Unit distances in the plane
 
-选择 104、110、111、123 或 127 个不同平面点。提交一个 UTF-8 的 construction.json，最大 1 MiB。points 给出所有点，例如有理坐标 [0,"1/2"]。实代数坐标可在同一实数域中用低次项在前的系数数组表示，同时提供 minimal_polynomial 和 isolating_interval。每档的完整合法例子在 manifest.json 的 baseline.construction 中。
+Place n distinct points in the plane. Maximize the number of unordered pairs at distance exactly one. Supply points as exact rational coordinates or as coefficient arrays in one real algebraic field, with minimal_polynomial and isolating_interval. The verifier requires SymPy.
 
-评测器精确统计距离为一的无序点对，越多越好。与 Base 相等为 50 分。原样复现须引用来源。104、110、111 的 Base 来自公开同档纪录，123、127 的 Base 来自公开的 120 点构造迁移。每档独立投稿，五档齐全后计算均分。
+| Size | Base source | Verified objective |
+|---:|---|---:|
+| 104 | [Published construction](https://github.com/frostburn/unit-distance-atlas/blob/d87e74f2f63ec6e565ff9e37de9e5b82101da52c/data/records/0104.json) | 460 |
+| 110 | [Published construction](https://github.com/frostburn/unit-distance-atlas/blob/d87e74f2f63ec6e565ff9e37de9e5b82101da52c/data/records/0110.json) | 496 |
+| 111 | [Published construction](https://github.com/frostburn/unit-distance-atlas/blob/d87e74f2f63ec6e565ff9e37de9e5b82101da52c/data/records/0111.json) | 502 |
+| 123 | [Transferred from n = 120](https://github.com/frostburn/unit-distance-atlas/blob/d87e74f2f63ec6e565ff9e37de9e5b82101da52c/data/records/0120.json) | 568 |
+| 127 | [Transferred from n = 120](https://github.com/frostburn/unit-distance-atlas/blob/d87e74f2f63ec6e565ff9e37de9e5b82101da52c/data/records/0120.json) | 590 |
 
-安装 SymPy 的 Python 环境中可运行本地助手。以 123 档为例：
+The [manifest](manifest.json) includes a verified example for every size. An exact, cited reproduction earns 50 points.
 
-    python3 tools/submit_config.py DG07 n-123 construction.json --version dg07-json-v1 --dry-run
-
-本地通过后，可将 --dry-run 换成 --submit，通过本人 GitHub 账号向 feature/per-config-json 分支投稿。每个 PR 只改一档的 construction.json 和可选的 meta.json。原样复现用 --reproduction，使用其他公开构造请用 --source URL。平台将验收结果回评到 PR。本轮星图仅在维护端本地预览。
+Run `python3 tools/submit_config.py DG07 n-111 construction.json --version dg07-json-v1 --dry-run` from the repository root. After verification and permission, use `--submit` to open a PR. [Participant guide](../../join.txt)

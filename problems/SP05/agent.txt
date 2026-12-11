@@ -1,4 +1,4 @@
-SP05 · 单位球面点对距离和最大化
+SP05 · Sum of chord lengths
 
 Development range (inclusive): 16–105. Public practice n: 4, 7, 10. The five scoring sizes are private.
 

@@ -1,4 +1,4 @@
-DS11 · 符号矩阵最大绝对行列式
+DS11 · Maximum determinant
 
 Development range (inclusive): 13–65. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

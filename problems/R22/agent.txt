@@ -1,4 +1,4 @@
-R22 — 图带宽 / Graph Bandwidth (minimize)
+R22 · Bandwidth
 
 Development range (inclusive): 18–53. Public practice n: 18, 19, 20. The five scoring sizes are private.
 

@@ -1,8 +1,8 @@
-R32 · 排列移位相关
+R32 · Permutation correlation
 
 Development range (inclusive): 18–53. Public practice n: 18, 19, 20. The five scoring sizes are private.
 
-Minimize the objective. R32 最小化循环排列与其非零平移的最大绝对中心互相关。 Return a flat Python list of integers encoding a permutation of 0..n-1. Use values 2*w[i]-n+1 before multiplying.
+Minimize the objective. R32 Minimising the circle is related to its largest absolute center of non-zero-event shifts. Return a flat Python list of integers encoding a permutation of 0..n-1. Use values 2*w[i]-n+1 before multiplying.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

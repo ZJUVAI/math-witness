@@ -1,4 +1,4 @@
-R52 · 定重循环差分能量 / Cyclic difference energy (minimize)
+R52 · Cyclic difference energy
 
 Development range (inclusive): 53–145. Public practice n: 53, 54, 55. The five scoring sizes are private.
 

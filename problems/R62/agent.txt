@@ -1,8 +1,8 @@
-R62 · 格点互异方向集
+R62 · Distinct directions
 
 Development range (inclusive): 66–191. Public practice n: 66, 67, 68. The five scoring sizes are private.
 
-Maximize the objective. R62 按排列尝试加入点，若两条不同无向点对连线平行则跳过，最大化保留数。 Return a flat Python list of integers encoding a permutation of 0..n-1. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n.
+Maximize the objective. R62 Try to add points in order, skip parallel lines of two different no-go points and maximize retentions. Return a flat Python list of integers encoding a permutation of 0..n-1. Grid point i is (i%q,i//q) with q=ceil(sqrt(n)), 0<=i<n.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

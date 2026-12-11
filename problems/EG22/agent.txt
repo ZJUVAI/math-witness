@@ -1,4 +1,4 @@
-EG22 · 可划分为n个诱导匹配的最大边数
+EG22 · Induced matching decompositions
 
 Development range (inclusive): 55–230. Public practice n: 5, 8, 12. The five scoring sizes are private.
 

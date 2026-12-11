@@ -1,4 +1,4 @@
-PK16 · n个单位圆盘可覆盖的最大圆盘
+PK16 · Covering a disk
 
 Development range (inclusive): 9–50. Public practice n: 3, 5, 7. The five scoring sizes are private.
 

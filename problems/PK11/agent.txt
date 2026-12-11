@@ -1,4 +1,4 @@
-PK11 · 单位正方形装填的最小外接正方形
+PK11 · Squares in a square
 
 Development range (inclusive): 16–105. Public practice n: 3, 5, 8. The five scoring sizes are private.
 

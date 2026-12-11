@@ -1,58 +1,59 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23182748'/%3E%3Cpath d='M20 4L24 16L36 20L24 24L20 36L16 24L4 20L16 16Z' fill='%23f6ce62'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FnBench · 数学构造评测</title>
-<link rel="stylesheet" href="./atlas.css">
+<title>Math Witness · Math Construction Benchmark</title>
+<link rel="stylesheet" href="./atlas.css?v=77a88f0680bc">
 </head>
 <body data-config-pilot="config-pilot.json" data-official="atlas-live.json" data-snapshot="pilot.sample.json">
 <header class="nav">
-  <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✦</span>FnBench</a>
+  <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">✦</span>Math Witness</a>
   <nav class="nav-links">
-    <a href="#about">评测方法</a>
-    <a href="#board">模型榜单</a>
-    <a href="#authors">用户打榜</a>
-    <a href="#catalogue">星座目录</a>
-    <a href="#catalogue" data-tour>逐个浏览</a>
+    <a href="#about">Methodology</a>
+    <a href="#board">Model leaderboard</a>
+    <a href="#authors">Community leaderboard</a>
+    <a href="#catalogue">Problem atlas</a>
+    <a href="#catalogue" data-tour>Guided tour</a>
   </nav>
 </header>
 
 <main>
   <!-- 1. Living sky: no frame, fades into the page -->
-  <section class="sky" id="top" aria-label="动态构造星空">
+  <section class="sky" id="top" aria-label="Interactive construction atlas">
     <canvas id="sky" aria-hidden="true"></canvas>
     <div class="hero" id="hero">
       <p id="data-notice" class="hint" hidden role="status"></p>
       <p class="kicker">Math-Construction Benchmark</p>
-      <h1>每一个星座，<br>都是一道数学构造题的解</h1>
-      <p class="lede">FnBench 收录 <b id="n-fam">…</b> 个数学构造题组，分布在 <b id="n-areas">…</b> 个天区。点开星座看懂构造；可投稿题组接受 Python 程序，在五档规模上离线验证、计分。</p>
+      <h1>Mathematical constructions<br>in the problem atlas</h1>
+      <p class="lede">Browse <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. Each constellation shows the structure of a verified construction.</p>
       <div class="hero-actions">
-        <button type="button" class="btn btn-gold" data-tour>逐个看懂这些构造 →</button>
-        <a class="btn btn-ghost" href="#catalogue" data-direct-table>直接浏览题目表格</a>
+        <button type="button" class="btn btn-gold" data-tour>Explore the constructions →</button>
+        <a class="btn btn-ghost" href="#catalogue" data-direct-table>Browse as a table</a>
       </div>
-      <p class="hint">星座会轮流展示同一道题的不同构造。<b>点击星座放大，再点一种方法，就能停下来看。</b></p>
+      <p class="hint">Each constellation cycles through constructions for the same problem. <b>Select a constellation to zoom in, then select a construction to pause.</b></p>
     </div>
 
     <aside class="focus" id="focus" hidden aria-labelledby="focus-title">
       <div class="focus-top">
-        <button type="button" class="link-btn" data-back>← 返回星空</button>
+        <button type="button" class="link-btn" data-back>← Back to the atlas</button>
         <span class="focus-count" id="focus-count"></span>
       </div>
       <p class="focus-meta" id="focus-meta"></p>
       <h2 id="focus-title"></h2>
       <p class="focus-en" id="focus-en"></p>
       <p class="focus-brief" id="focus-brief"></p>
-      <div class="focus-legend"><span class="fl-h">图里画的是什么</span><p id="focus-note"></p></div>
+      <div class="focus-legend"><span class="fl-h">How to read this figure</span><p id="focus-note"></p></div>
       <div class="focus-read">
         <div><span class="fr-v" id="focus-val">—</span><span class="fr-o" id="focus-obj"></span></div>
         <div class="stage-pills" id="focus-stages"></div>
       </div>
       <div class="focus-actions">
-        <button type="button" class="btn btn-gold" data-open-focus>查看完整题卡</button>
+        <button type="button" class="btn btn-gold" data-open-focus>Open problem</button>
         <div class="pager">
-          <button type="button" class="icon" data-prev aria-label="上一个">←</button>
-          <button type="button" class="icon" data-next aria-label="下一个">→</button>
+          <button type="button" class="icon" data-prev aria-label="Previous">←</button>
+          <button type="button" class="icon" data-next aria-label="Next">→</button>
         </div>
       </div>
     </aside>
@@ -64,22 +65,17 @@
     <div class="wrap">
       <div class="about-top">
         <div class="about-lead">
-          <h2 class="sec-title">它测什么，怎么测</h2>
-          <p>每道题要求造出一个数学对象：一把刻度尽量少的尺子、一组任意四点不共面的点、一种让最长边最短的顶点排列。参赛者不是给出一个答案，而是写一个对任意 n 都能输出答案的程序。</p>
+          <h2 class="sec-title">How the benchmark works</h2>
+          <p>Construct a mathematical object and compare its verified objective with a published baseline. Each problem defines its own feasibility constraints and optimization direction.</p>
         </div>
         <dl class="figures" id="stats"></dl>
       </div>
       <div class="mix">
-        <p class="mix-cap">题组类别</p>
+        <p class="mix-cap">Problem families</p>
         <div class="mix-bar" id="mix-bar"></div>
         <div class="mix-legend" id="mix-legend"></div>
       </div>
-      <ol class="steps">
-        <li><h3>提交一个程序</h3><p><code>fun(n, time_budget_s, seed)</code> 对任意 n 直接输出构造本身。</p></li>
-        <li><h3>在 5 档规模上运行</h3><p>同一个程序在 5 个递增的隐藏规模上各跑 3 个种子，单线程、限时。</p></li>
-        <li><h3>4×3 基线定出参考</h3><p>4 种经典算法各跑 3 次取中位数，最好的那个记为 50 分。</p></li>
-        <li><h3>比参考好多少</h3><p>持平 50 分，超过参考越多分越高，改善 1% 约 75 分；5 档等权平均。</p></li>
-      </ol>
+      <ol class="steps"><li><h3>Choose a problem</h3><p>Read the definition and its verification rules.</p></li><li><h3>Build a construction</h3><p>Develop and test a candidate within your budget.</p></li><li><h3>Verify the objective</h3><p>The evaluator checks feasibility and computes the objective independently.</p></li><li><h3>Compare results</h3><p>Matching the Base earns 50 points. Improving the objective earns more.</p></li></ol>
     </div>
   </section>
 
@@ -88,10 +84,10 @@
     <div class="wrap">
       <div class="lb-head">
         <div>
-          <h2 class="sec-title">模型榜单</h2>
-          <p class="sec-sub">同一题集、同一预算的实测模型按批次展示。至少两个模型完整覆盖后给出名次。</p>
+          <h2 class="sec-title">Model leaderboard</h2>
+          <p class="sec-sub">Compare model runs on the same problems and budget. Ranks require two models with complete results.</p>
         </div>
-        <div class="tabs" id="lb-scope" role="group" aria-label="榜单口径"></div>
+        <div class="tabs" id="lb-scope" role="group" aria-label="Ranking criteria"></div>
       </div>
       <p class="lb-note" id="lb-scope-note"></p>
       <div class="lb-table-wrap"><table class="lbt" id="lbt"></table></div>
@@ -100,17 +96,17 @@
   </section>
 
   <section class="lb" id="authors"><div class="wrap">
-    <div class="lb-head"><div><h2 class="sec-title">用户打榜</h2><p class="sec-sub">每位作者按本题已接收程序的最佳五档均分排名。</p></div>
-    <label>题组 <select id="author-family"></select></label></div><div id="author-board"></div>
+    <div class="lb-head"><div><h2 class="sec-title">Community leaderboard</h2><p class="sec-sub">View the best verified result for each author and configuration.</p></div>
+    <label>Problem family <select id="author-family"></select></label></div><div id="author-board"></div>
   </div></section>
 
   <section class="chapter" id="scaling">
     <div class="wrap ch-grid">
       <div class="ch-text">
-        <h2 class="sec-title">规模曲线</h2>
-        <p>FnBench 测的是一个程序能否随 n 变大而保持质量。横轴从第 1 档到第 5 档，n 越来越大；纵轴是该档的平均分，虚线是参考线。</p>
+        <h2 class="sec-title">Score by problem size</h2>
+        <p>Math Witness It’s a test of whether or not a program will go along n Bigger and keep the mass. The cross-axis from the first 1 It’s in the first place 5 Trail, n Growing; vertical axes averaged the slot, and dotted lines were reference lines.</p>
         <p class="ch-finding" id="curve-finding"></p>
-        <p class="ch-hint">选择一份已评测程序，查看该程序的五档分数。</p>
+        <p class="ch-hint">Select a program to see its score at each size.</p>
       </div>
       <div class="ch-fig" id="lb-curve"></div>
     </div>
@@ -119,8 +115,8 @@
   <section class="chapter" id="domains">
     <div class="wrap ch-grid">
       <div class="ch-text">
-        <h2 class="sec-title">领域强弱</h2>
-        <p>每一列是一位模型选手。领域均分只包含已测题；圆点大小表示均分，金色圆点表示与参考持平。</p>
+        <h2 class="sec-title">Performance by field</h2>
+        <p>Each column is a model. Dot size shows the mean on evaluated problems in that field; gold indicates a tie with the reference.</p>
         <p class="ch-finding" id="heat-finding"></p>
       </div>
       <div class="ch-fig" id="lb-heat"></div>
@@ -132,34 +128,36 @@
     <div class="wrap">
       <div class="atlas-head">
         <div>
-          <h2 class="sec-title">星座目录</h2>
-          <p class="sec-sub">所有题组按数学领域分成天区。点击星座可查看题意、公开构造与成绩，也可以按投稿和动画状态筛选。</p>
+          <h2 class="sec-title">Problem atlas</h2>
+          <p class="sec-sub">Explore the atlas by field. Select a constellation to see its problem, verified constructions and results.</p>
         </div>
-        <div class="tools"><label class="search dark">领域 <select id="area-filter"><option value="">全部</option></select></label>
-          <button class="btn btn-ghost" id="view-toggle" type="button" aria-pressed="false">切换到表格</button>
-          <div class="tabs dark" id="tabs" role="group" aria-label="状态"></div>
-          <label class="search dark"><span class="sr">搜索</span><input id="q" type="search" placeholder="搜索题号、名称或领域" autocomplete="off"></label>
+        <div class="tools"><label class="search dark">Field <select id="area-filter"><option value="">All</option></select></label>
+          <button class="btn btn-ghost" id="view-toggle" type="button" aria-pressed="false">Table view</button>
+          <div class="tabs dark" id="tabs" role="group" aria-label="Status"></div>
+          <label class="search dark"><span class="sr">Search</span><input id="q" type="search" placeholder="Search by ID, title or field" autocomplete="off"></label>
         </div>
       </div>
-      <nav class="atlas-index" id="atlas-index" aria-label="天区索引"></nav>
+      <nav class="atlas-index" id="atlas-index" aria-label="Index of fields"></nav>
       <p class="count" id="count"></p>
-      <div class="score-legend" id="score-legend" aria-label="已接收最佳成绩图例"></div>
+      <div class="score-legend" id="score-legend" aria-label="Best verified score"></div>
       <div id="regions"></div>
       <div id="catalog-table" hidden></div>
     </div>
   </section>
 </main>
 
-<footer class="foot"><div class="wrap">FnBench · 数学构造评测</div></footer>
+<footer class="foot"><div class="wrap">Math Witness · Math Construction Benchmark</div></footer>
 
 <dialog class="modal" id="modal" aria-labelledby="m-title">
   <div class="m-in" id="m-in"></div>
 </dialog>
 
-<script src="frames.js"></script>
-<script src="./official-witness.js"></script>
-<script src="./config-pilot.js"></script>
-<script src="./public-atlas.js"></script>
-<script src="./atlas.js"></script>
+<script src="frames.js?v=ee049c383b67"></script>
+<script src="./katex.min.js?v=0e692e8199d2"></script>
+<script src="./atlas-math.js?v=dd84137f4f4b"></script>
+<script src="./official-witness.js?v=315d5eff3e03"></script>
+<script src="./config-pilot.js?v=957dfcb4d14b"></script>
+<script src="./public-atlas.js?v=131c30558b27"></script>
+<script src="./atlas.js?v=d5bac7ac2f4a"></script>
 </body>
 </html>

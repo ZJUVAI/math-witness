@@ -1,6 +1,6 @@
-本分支的 PK06 公开配置 JSON 题面、构造样例及投稿路径见 config-json/PK06/README.md。以下为历史程序协议档案。
+PK06 · Consecutive-radius disks
 
-PK06 · 容纳半径一至n圆盘的最小圆
+PK06 · Hold radius 1 to n The smallest circle of a disk
 
 Development range (inclusive): 16–105. Public practice n: 3, 5, 8. The five scoring sizes are private.
 

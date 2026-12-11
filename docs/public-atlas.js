@@ -45,34 +45,34 @@ function publicConstruction(item, family) {
   if (example?.frames?.length) {
     const chosen = new Set(example.initial_elements || []);
     const state = objective => ({...example,elements:[...chosen].sort((a,b)=>a-b),objective});
-    sequence.push(publicFrame('初始',state(null)));
+    sequence.push(publicFrame('Initial',state(null)));
     for (const [i,frame] of example.frames.entries()) {
       if (frame.remove!=null) chosen.delete(frame.remove);
       chosen.add(frame.add);
-      sequence.push(publicFrame('步骤 '+(i+1),state(frame.objective)));
+      sequence.push(publicFrame('Steps '+(i+1),state(frame.objective)));
     }
-  } else if (example) sequence.push(publicFrame('公开练习',example));
+  } else if (example) sequence.push(publicFrame('Open Practice',example));
   for (const frame of sequence) frame.recorded = true;
   const frames = [...sequence,...snapshots,...results];
   const first = example || Object.values(stages)[0] || legacyPreviews[0]?.preview;
   if (!first || !frames.length) return null;
   const graph=!!first.vertex_order, ring=!!(first.difference_counts||first.signs);
   return {id:item.family_id,n:first.public_n,direction:item.direction,aspect:graph?2.4:ring?1:2.5,
-    objective:{zh:graph?'带宽':ring?'差分能量':'目标值'},
-    note:{zh:graph?'顶点按排列放在直线上，弧是边，红弧是跨度等于带宽的最长边。':ring?
-      '圆周上的亮点是选中的正号位置，红弦标出出现次数最多的差。':'亮点标出公开构造选中的元素。'},
+    objective:{zh:graph?'Bandband':ring?'Discretional Energy':'Objective value'},
+    note:{zh:graph?'vertex in line, arc is side and red arc is the longest edge of the width equal to the bandwidth.':ring?
+      'The bright spot on the circle is the selected positive sign position, with red strings showing the most frequent error.':'Highlights mark the elements selected for public construction.'},
     frames};
 }
 
 async function atlasJSON(url) {
   const response = await fetch(url, {cache:'no-cache'});
-  if (!response.ok) throw new Error('无法读取 ' + url + ' (' + response.status + ')');
+  if (!response.ok) throw new Error('Unable to read ' + url + ' (' + response.status + ')');
   return response.json();
 }
 
 function checkOfficialFeed(feed) {
   if (feed?.schema_version !== 1 || !/^[a-f0-9]{64}$/.test(feed.revision) ||
-      !feed.families || typeof feed.families !== 'object' || Array.isArray(feed.families)) throw Error('官方版本格式无效');
+      !feed.families || typeof feed.families !== 'object' || Array.isArray(feed.families)) throw Error('The official version format is invalid');
   const validTiers = tiers => Array.isArray(tiers) && tiers.every(t => Number.isInteger(t?.tier) && Number.isFinite(t.score));
   for (const row of Object.values(feed.families)) {
     if (!row?.results ||
@@ -82,13 +82,13 @@ function checkOfficialFeed(feed) {
         !Array.isArray(row.author_leaderboard) || row.author_leaderboard.some(author =>
           !Number.isFinite(author?.score) || !row.results[author.best_result_id] ||
           !Array.isArray(author.result_ids) || author.result_ids.some(id => !row.results[id]))) {
-      throw Error('官方版本缺少完整成绩或排名');
+      throw Error('The official version lacks complete grades or rankings');
     }
   }
   if (feed.model_leaderboard !== undefined && (!Array.isArray(feed.model_leaderboard) ||
       feed.model_leaderboard.some(row => !row?.scores || !Number.isFinite(row.mean_score) ||
         Object.values(row.scores).some(score => !Number.isFinite(score))))) {
-    throw Error('模型榜格式无效');
+    throw Error('Modellist format invalid');
   }
   return feed;
 }
@@ -103,7 +103,7 @@ async function loadAtlasSnapshot() {
   const snapshot = await atlasJSON(document.body.dataset.snapshot);
   if (snapshot.data_kind !== 'ui_fixture' && document.body.dataset.official) {
     try { snapshot.official_feed = checkOfficialFeed(await atlasJSON(document.body.dataset.official)); }
-    catch (error) { console.warn('官方数据暂不可用',error); }
+    catch (error) { console.warn('Official data are not available for the time being',error); }
   }
   if (document.body.dataset.configPilot) {
     snapshot.config_feed = adaptConfigPilot(await atlasJSON(document.body.dataset.configPilot));
@@ -122,7 +122,7 @@ function mergePublicScenes(row, family, official) {
     }))});
   }
   if (official?.practice) {
-    add(construct(official.practice), {official:true,official_verified:true}, '官方 Sol');
+    add(construct(official.practice), {official:true,official_verified:true}, 'Official Sol');
   }
   for (const sample of official?.reference_practice || []) {
     add(construct(sample), {reference_current:true},sample.source);
@@ -135,14 +135,14 @@ function mergePublicScenes(row, family, official) {
   if (pilotScene) {
     for (const frame of pilotScene.frames) {
       if (!METHOD_LABELS.has(frame.stage)) continue;
-      if (official) frame.stage = '试点 ' + frame.stage;
+      if (official) frame.stage = 'Pilot ' + frame.stage;
       else frame.reference_current = true;
     }
     add(pilotScene,{});
   }
   // The archived shapes are independently verified public terminal states, at their own public n.
   const archive = window.FRAMES?.[row.family_id];
-  if (archive) add({...archive,frames:archive.frames.map(frame=>({...frame,stage:'归档 '+frame.stage}))},{archived:true});
+  if (archive) add({...archive,frames:archive.frames.map(frame=>({...frame,stage:'Archive '+frame.stage}))},{archived:true});
   if (!scenes.length) return null;
   return {...scenes[0],frames:scenes.flatMap(scene=>scene.frames)};
 }

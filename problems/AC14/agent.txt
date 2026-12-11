@@ -1,8 +1,8 @@
-AC14 · 无 x+2y=3z 非平凡解的整数集
+AC14 · Weighted progression avoidance
 
 Development range (inclusive): 121–601. Public practice n: 113, 211, 397. The five scoring sizes are private.
 
-Maximize the objective. 在 [1,n] 中取最大子集，不含两两互异且满足 x+2y=3z 的三元组。 Return bare list of distinct selected integers. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Maximize the objective. Yes [1,n] , and not two or two different and satisfying x+2y=3z The triad. Return bare list of distinct selected integers. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

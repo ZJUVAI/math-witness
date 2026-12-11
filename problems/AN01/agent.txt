@@ -1,8 +1,8 @@
-AN01 · 等宽非负阶梯函数的自卷积峰值
+AN01 · Autoconvolution peak
 
 Development range (inclusive): 38–189. Public practice n: 37, 79, 157. The five scoring sizes are private.
 
-Minimize the objective. 将单位区间等分为 n 段，取非负有理高度，统一缩放后提交每项不超过 10¹²、总和非零的整数向量 a，最小化 n·max(a*a)/(Σa)²，其中 * 是非循环离散卷积。 Return bare list of n nonnegative integers. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Minimize the objective. Split units into units n paragraphs, not subject to reasonable height, consolidated scaling and no more than each submission 10¹², Total and non-zero integer vector a, Minimize n·max(a*a)/(Σa)², of which * It’s a non-cycling discrete volume. Return bare list of n nonnegative integers. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

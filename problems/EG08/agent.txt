@@ -1,4 +1,4 @@
-EG08 · 方形扎兰凯维奇数z(n,n;3,3)
+EG08 · Zarankiewicz matrices
 
 Development range (inclusive): 20–52. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

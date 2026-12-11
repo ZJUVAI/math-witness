@@ -1,8 +1,8 @@
-SQ08 · 互补二元序列对的非周期残差
+SQ08 · Complementary pair residual
 
 Development range (inclusive): 35–131. Public practice n: 35, 53, 83. The five scoring sizes are private.
 
-Minimize the objective. 取两条 n 位正负一序列，最小化各正位移两条非周期自相关之和的平方和。 Return bare list of two lists, each n signs from {-1,1}. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Minimize the objective. Take two n Bits plus minus one series, minimise two positives to the sum of the relevant non-periodic squares. Return bare list of two lists, each n signs from {-1,1}. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

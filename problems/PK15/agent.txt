@@ -1,4 +1,4 @@
-PK15 · 单位正方形内小正方形边长和最大化
+PK15 · Total side length
 
 Development range (inclusive): 16–105. Public practice n: 3, 5, 7. The five scoring sizes are private.
 

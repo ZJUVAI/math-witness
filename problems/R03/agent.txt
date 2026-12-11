@@ -1,8 +1,8 @@
-R03 · 无幂距离的循环点集
+R03 · Powers of two on a cycle
 
 Development range (inclusive): 73–231. Public practice n: 73, 74, 75. The five scoring sizes are private.
 
-Maximize the objective. R03 选 1..n 的最大子集。任意非零有向模 n 差不能是小于 n 的二次幂。 Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates.
+Maximize the objective. R03 Select 1..n Max subset. Any non-zero orientation model n Can’t be less than n ♪ Second time ♪. Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

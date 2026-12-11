@@ -1,8 +1,8 @@
-DS02 · 三元组不重复的六元块装填
+DS02 · Triple packings
 
 Development range (inclusive): 23–59. Public practice n: 32, 44, 56. The five scoring sizes are private.
 
-Maximize the objective. 从 n 点取互异六元块，每个三元组至多出现一次，最大化块数。 Return bare list of sorted six-element subsets of range(n). Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Maximize the objective. From n Point-to-point six dollars, up to once in each three-dollar group, maximizing the number of blocks. Return bare list of sorted six-element subsets of range(n). Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

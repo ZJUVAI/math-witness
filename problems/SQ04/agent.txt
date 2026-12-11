@@ -1,8 +1,8 @@
-SQ04 · 四相序列最小非周期峰值旁瓣平方
+SQ04 · Quaternary sidelobes
 
 Development range (inclusive): 67–298. Public practice n: 83, 137, 211. The five scoring sizes are private.
 
-Minimize the objective. 字母取 1、i、−1、−i，最小化非零正位移非周期自相关的最大模平方。 Return bare list of n integers 0..3 encoding powers of sqrt(-1). Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Minimize the objective. Letters 1, i, −1, −i, Minimise non-zero positive offsets from the relevant maximum squared. Return bare list of n integers 0..3 encoding powers of sqrt(-1). Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

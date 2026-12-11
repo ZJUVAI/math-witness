@@ -1,8 +1,8 @@
-R01 · 无乘积三元组与差平方的集合
+R01 · Product and square differences
 
 Development range (inclusive): 48–153. Public practice n: 48, 49, 50. The five scoring sizes are private.
 
-Maximize the objective. R01 选 1..n 的最大子集。禁止 x·y=z（允许 x=y）以及两数之差为正平方。 Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates.
+Maximize the objective. R01 Select 1..n Max. Prohibited x·y=z (Allow x=y)And the difference between two numbers is square. Return a flat Python list of integers encoding a nonempty subset of 1..n without duplicates.
 
 Submit one Python 3.11 function fun(n, time_budget_s, seed) that returns the JSON-compatible construction for each input. You may research online and use your own development tools. Cite sources in the PR. Use a general algorithm. Precomputed per-instance answer lookup and tuning to private parameters are excluded.
 

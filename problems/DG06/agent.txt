@@ -1,4 +1,4 @@
-DG06 · 平面点集最少不同距离数
+DG06 · Few distinct distances
 
 Development range (inclusive): 16–111. Public practice n: 4, 7, 10. The five scoring sizes are private.
 

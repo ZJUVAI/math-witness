@@ -1,4 +1,4 @@
-DG04 · 平面点集最大最小距离平方比
+DG04 · Planar distance ratio
 
 Development range (inclusive): 17–92. Public practice n: 4, 6, 9. The five scoring sizes are private.
 

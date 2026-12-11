@@ -29,16 +29,16 @@ def shortlist(rows, interest, rng):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--interest", default="", help="领域、方法或题号，例如 装填、局部搜索、DG07")
+    parser.add_argument("--interest", default="", help="Field, method or problem ID, e.g. packing, local search, DG07")
     args = parser.parse_args()
     data = json.loads((ROOT / "discovery/catalog.json").read_text())
     rows = shortlist(data["configurations"], args.interest, random.SystemRandom())
     for row in rows:
         print(f"{row['family_id']} · {row['name']} · {row['config_id']} · {row['version']}")
-        print(f"  {row['definition']} Base {row['base']}，当前最佳（含 Base）{row['best']}，社区上榜作者 {row['visible_authors']} 位。")
-        print(f"  {row['idea']} 说明：discovery/{row['brief']}")
+        print(f"  {row['definition']} Base {row['base']}, Best including Base: {row['best']}, Ranked contributors: {row['visible_authors']}.")
+        print(f"  {row['idea']} Annotations: discovery/{row['brief']}")
     if not rows:
-        print("没有匹配的公开配置。请更换兴趣或清空筛选。")
+        print("No matching configuration. Try another interest or clear the filter.")
 
 
 if __name__ == "__main__":

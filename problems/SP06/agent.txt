@@ -1,4 +1,4 @@
-SP06 · 最小球面覆盖半径
+SP06 · Spherical coverings
 
 Development range (inclusive): 14–76. Public practice n: 4, 6, 8. The five scoring sizes are private.
 

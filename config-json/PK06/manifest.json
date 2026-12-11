@@ -748,8 +748,8 @@
           "direction": "min",
           "locator": "https://minmaxarena.com/en/problems/graduated-circles-in-circle/p06-n181-v2",
           "published_value": "1487778505423057476346595041841309/1000000000000000000000000000000",
-          "comparison_scope": "核对 Specht CCIN、Müller 同题坐标、MinMax P06 当前快照、Math Witness v1 同参数公开结果及后续研究检索。此判断仅针对本轮查到的结果。",
-          "certification_note": "目标取公开 answer.radius 精确值；网站的 scoreDisplay 向上舍入到 9 位小数。圆心整体平移 (-R,-R)，其余几何量精确保留。"
+          "comparison_scope": "Compared the Specht CCIN table, Müller coordinates, the MinMax P06 snapshot, same-size Math Witness v1 results, and subsequent literature available in this review.",
+          "certification_note": "The objective is the exact published answer.radius. The source rounds scoreDisplay upward to nine decimal places. Translate all centers by (−R, −R), preserving the other geometric quantities exactly."
         },
         "source_member_sha256": "2d34722495a2479e24aa74f2f49a96209d467820c50e08b42d8ea5e6fe962a43",
         "sources_checked": [
@@ -1524,8 +1524,8 @@
           "direction": "min",
           "locator": "https://minmaxarena.com/en/problems/graduated-circles-in-circle/p06-n185-v2",
           "published_value": "1537.216302656",
-          "comparison_scope": "核对 Specht CCIN、Müller 同题坐标、MinMax P06 当前快照、Math Witness v1 同参数公开结果及后续研究检索。此判断仅针对本轮查到的结果。",
-          "certification_note": "目标取公开 answer.radius 精确值；网站的 scoreDisplay 向上舍入到 9 位小数。圆心整体平移 (-R,-R)，其余几何量精确保留。"
+          "comparison_scope": "Compared the Specht CCIN table, Müller coordinates, the MinMax P06 snapshot, same-size Math Witness v1 results, and subsequent literature available in this review.",
+          "certification_note": "The objective is the exact published answer.radius. The source rounds scoreDisplay upward to nine decimal places. Translate all centers by (−R, −R), preserving the other geometric quantities exactly."
         },
         "source_member_sha256": "f9786ffbfca8d75e72ebddd77785464c13656f1ea778cc3652145e60ca5b179b",
         "sources_checked": [
@@ -2382,10 +2382,10 @@
         "construction_sha256": "e05a2766af6ded51c6e4e32ca5de70d65e76ec8256812d0fa60ff9caeb751ab2",
         "source": "https://github.com/ZJUVAI/math-witness/blob/25f2323a641c113ef84456ca2455ad131bcbb407/docs/config-pilot.json",
         "origin": "derived",
-        "label": "从公开 v1 模型构造缩放裁切",
+        "label": "Scaled and cropped from a public v1 model construction.",
         "record_status": "not_same_size_record",
         "source_n": 211,
-        "transformation": "保留 N 档中最大的 n 个盘，所有圆心乘 n/N。第 i 个保留盘的旧半径是 N−n+i，故缩放后半径至少 i；将其收缩为 i。用同一原点上取整到 10^-9 的精确包含半径。"
+        "transformation": "Keep the n largest disks from size N and multiply every center by n/N. The original radius of retained disk i is N − n + i; after scaling it is at least i. Shrink it to radius i. Certify the enclosing radius about the same origin, rounding upward to nine decimal places."
       }
     },
     {
@@ -3278,10 +3278,10 @@
         "construction_sha256": "e4cc09b3ee6d65b60abb2f19396d0115b610d46d47e635d66253845d2fafd499",
         "source": "https://github.com/ZJUVAI/math-witness/blob/25f2323a641c113ef84456ca2455ad131bcbb407/docs/config-pilot.json",
         "origin": "derived",
-        "label": "从公开 v1 模型构造缩放裁切",
+        "label": "Scaled and cropped from a public v1 model construction.",
         "record_status": "not_same_size_record",
         "source_n": 227,
-        "transformation": "保留 N 档中最大的 n 个盘，所有圆心乘 n/N。第 i 个保留盘的旧半径是 N−n+i，故缩放后半径至少 i；将其收缩为 i。用同一原点上取整到 10^-9 的精确包含半径。"
+        "transformation": "Keep the n largest disks from size N and multiply every center by n/N. The original radius of retained disk i is N − n + i; after scaling it is at least i. Shrink it to radius i. Certify the enclosing radius about the same origin, rounding upward to nine decimal places."
       }
     },
     {
@@ -4504,8 +4504,8 @@
           "direction": "min",
           "locator": "https://www.packomania.com/ccin/ccin.html#ccin300",
           "published_value": "3167.1028403428",
-          "comparison_scope": "核对 Specht CCIN、Müller 同题坐标、MinMax P06 当前快照、Math Witness v1 同参数公开结果及后续研究检索。此判断仅针对本轮查到的结果。",
-          "certification_note": "从公共有限精度坐标还原：均匀外扩圆心后向上认证容器半径，列出源值和经验证的精确目标。"
+          "comparison_scope": "Compared the Specht CCIN table, Müller coordinates, the MinMax P06 snapshot, same-size Math Witness v1 results, and subsequent literature available in this review.",
+          "certification_note": "Reconstructed from published finite-precision coordinates. After uniform outward scaling of the centers, the enclosing radius was certified by rounding upward. Both the source value and verified objective are recorded."
         },
         "source_member_sha256": "219729d25d384b7fa96d7e69ba2ef2c053d738a3b790743544edc6c0a2b3dd29",
         "sources_checked": [
