@@ -1,5 +1,7 @@
 Math Witness · 公开配置 JSON 投稿
 
+DG07 投稿请先阅读 config-json/DG07/README.md。选定一个 n，使用包含 SymPy 的 Python 环境运行 tools/submit_config.py DG07 n-<规模> construction.json --version dg07-json-v1 --dry-run。复验通过并获得参与者授权后可使用 --submit。每次提交只处理一个配置，评测端通过 PR 回报结果。下方编号步骤中的圆盘字段只适用于 PK06。
+
 1. 在 feature/per-config-json 分支阅读 config-json/PK06/README.md。PK06 公开规模为 187、197、203、211、227。每个 PR 任选一档。
 2. 使用自己的模型或程序生成该规模的具体构造，可以联网查资料。提交对象为 JSON，含外接半径 R 和按圆盘半径从小到大排列的 centers。五档可验证的完整样例在 config-json/PK06/manifest.json。
 3. 本地用 python3 config-json/PK06/check.py n-187 path/to/construction.json 复验（n-187 换成所选配置）。
