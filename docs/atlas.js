@@ -1390,6 +1390,29 @@ function renderFamilyCard(item, saved) {
   }
 }
 
+// Bind each literature note to the exact reviewed submission across atlas updates.
+const literatureNotes = new Map([
+  ['0be6dc9244fa4ccdfaf872245ba68b41d8b06895fe9b101d53d8e91d445d9814',
+    'Sol submitted 108 permutations. They include all 90 published by Janiszczak et al. and 18 additional rows. Every pair has Hamming distance at least 17. The two publications checked report 90; priority remains open.'],
+  ['54fb27af5dfef5f08abaf4a55a76973c9577eaef31bfa5f59d03deab9d75e236',
+    'Sol’s 147 permutations match the published 147-row construction exactly, up to row order. Its score of 96.67 uses the frozen Base of 105.'],
+  ['24d6857d921eefb8964daff93f47ba17e28d7ec06c24bf604ab13319ea6c4a6d',
+    'Sol reproduced the 168-permutation Base, earning 50 points. Table 1 also gives 168 for this size.'],
+  ['e64e2062fca7c0fcc0b1a8face340fc4f507b1383f9c12efd23995cef9afc1b4',
+    'Sol’s 149 permutations reach the published bound of 149. The score uses the frozen Base of 140. Whether the two constructions are identical is unknown.'],
+  ['0ffcf0a7bdedef5449725946f63b64dbb109460a2532e33b8be0846b17b341ba',
+    'Sol’s 176 permutations reach the published bound of 176. The score uses the frozen Base of 120. Whether the two constructions are identical is unknown.']
+]);
+
+function configLiteratureNote(cfg) {
+  const record=cfg.submissions.find(row=>row.status==='verified' && literatureNotes.has(row.id));
+  if (!record) return '';
+  const table=publicBoardLink('https://arxiv.org/html/2612.06826v1#S6','Bereg et al., Table 1');
+  const orbits=publicBoardLink('https://doi.org/10.1007/s10623-014-9930-z','Janiszczak et al., Theorem 1');
+  return `<details class="study-formula" id="card-literature"><summary>Literature check${cfg.n===21?' · published construction reproduced':''}</summary>
+    <p>${esc(literatureNotes.get(record.id))}</p><p>${table}${[18,21].includes(cfg.n)?' · '+orbits:''}</p></details>`;
+}
+
 function configStudyPanels(cfg,metricName) {
   const minimize=cfg.direction==='min';
   const places=configShowcaseStandings(cfg);
@@ -1418,7 +1441,7 @@ function configStudyPanels(cfg,metricName) {
   const stats=`<section class="study-summary"><h3>Results for n = ${cfg.n}</h3><dl>${
     metric('Base '+(metricName==='pairs'?'pair count':metricName),configObjective(cfg.base.objective,false),esc(baseLabel))}${
     metric('Best '+(metricName==='pairs'?'pair count':metricName),configObjective(leader?.objective ?? cfg.base.objective,false),esc(bestName))}
-    </dl><p class="study-gain">${gain===null ? 'Improved on a zero Base' : `<strong>${gain}</strong> ${minimize?'reduction':'increase'} from Base`}</p></section>`;
+    </dl><p class="study-gain">${gain===null ? 'Improved on a zero Base' : `<strong>${gain}</strong> ${minimize?'reduction':'increase'} from Base`}</p>${configLiteratureNote(cfg)}</section>`;
   const rows=places.map(({record,rank})=>`<li><button type="button" class="cfg-result study-row" data-cfg-entry="${esc(record.id)}" aria-pressed="false">
     <span class="cfg-place">${rank}</span><span class="cfg-who">${esc(record.author_name)}<small>${record.kind==='model'?'Official model':'Community'}${record.replication?' · Base replication':''}</small></span>
     <span>${configObjective(record.objective,false)}</span><strong>${fmt(record.score)}</strong></button></li>`).join('');
