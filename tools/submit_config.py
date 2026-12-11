@@ -17,8 +17,9 @@ from check_config_pr import SLUG, gh_url
 
 REPO = "ZJUVAI/math-witness"
 BRANCH = "feature/per-config-json"
-FAMILIES = ("PK06", "DG07")
+
 PACKS = Path(__file__).resolve().parents[1] / "config-json"
+FAMILIES = tuple(sorted(d.name for d in PACKS.iterdir() if (d / "manifest.json").is_file()))
 PACK = PACKS / "PK06"
 sys.path.insert(0, str(PACK))
 from json_witness import MAX_BYTES, parse_object, verify as verify_disks
@@ -63,11 +64,13 @@ def prepare(config_id, path, version, source=None, reproduction=False, *, family
     parser_path = "config-json/PK06/json_witness.py"
     if family == "PK06":
         checksums = {parser_path: manifest["verifier_sha256"]}
-    else:
+    elif family in ("DG07", "R52"):
         checksums = manifest["public_checker_sha256"]
-        family_checker = "config-json/DG07/check.py"
+        family_checker = "problems/R52/check.py" if family == "R52" else "config-json/DG07/check.py"
         if set(checksums) != {parser_path, family_checker}:
             raise ValueError("Incomplete verifier pin")
+    else:
+        checksums = {}
     for filename, expected in checksums.items():
         if hashlib.sha256((PACKS.parent / filename).read_bytes()).hexdigest() != expected:
             raise ValueError("Local verifier differs from the frozen release")
@@ -79,12 +82,23 @@ def prepare(config_id, path, version, source=None, reproduction=False, *, family
     witness = parse_object(raw)
     if family == "PK06":
         objective = verify_disks(family, row["n"], witness)
-    else:
+    elif family == "R52":
+        if set(witness) != {"signs"}:
+            raise ValueError("Expected signs")
+        energy = runpy.run_path(str(PACKS.parent / family_checker))["energy"]
+        objective = energy(row["n"],witness["signs"])
+    elif family == "DG07":
         checker = runpy.run_path(str(folder/"check.py"))["certified_edges"]
         objective = len(checker(row["n"],witness))
+    else:
+        expected = set(row["baseline"]["construction"])
+        optional = {"minimal_polynomial","isolating_interval"} if family=="DG06" else set()
+        if set(witness) not in (expected - optional, expected | optional):
+            raise ValueError("Unexpected top-level construction fields")
+        objective = None
     base = row["baseline"]
     manifest_url = f"https://github.com/{REPO}/blob/{BRANCH}/config-json/{family}/manifest.json"
-    base_source = base["source"] if base["kind"] != "internal" else manifest_url
+    base_source = base["source"] if base["kind"] not in ("internal","historical_same_size") else manifest_url
     if source is not None:
         gh_url(source)
         if not all(c.isprintable() for c in source):
@@ -99,7 +113,7 @@ def prepare(config_id, path, version, source=None, reproduction=False, *, family
     metadata = {"source": source} if source else {}
     if identical:
         metadata["reproduction"] = True
-    return Candidate(manifest, row, raw, metadata, str(objective))
+    return Candidate(manifest, row, raw, metadata, str(objective) if objective is not None else (base["objective"] if identical else None))
 
 
 class ApiError(RuntimeError):
@@ -284,7 +298,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         candidate = prepare(args.config, args.construction, args.version, args.source, args.reproduction, family=args.family)
-        result = submit(candidate) if args.submit else {"status": "verified_locally"}
+        result = submit(candidate) if args.submit else {"status": "verified_locally" if candidate.family in ("DG07","PK06","R52") else "format_checked; mathematical verification on PR"}
     except (KeyError, OSError, ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Submission: {exc}\n")
     print(json.dumps(dict(candidate.summary(), **result), ensure_ascii=False))

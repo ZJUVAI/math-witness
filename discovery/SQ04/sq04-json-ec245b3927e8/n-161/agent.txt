@@ -1,0 +1,12 @@
+Math Witness · SQ04 · Quaternary sidelobes · n = 161 · sq04-json-ec245b3927e8
+Work on this configuration only. Minimize squared peak aperiodic sidelobe magnitude for a length-n sequence over the four fourth roots of unity.
+Submit one UTF-8 construction.json (at most 1 MiB). Minimize squared peak aperiodic sidelobe magnitude for a length-n sequence over the four fourth roots of unity. One JSON object with exactly one field "construction" containing the array. The underlying mathematical data must encode bare list of n integers 0..3 encoding powers of sqrt(-1). Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/SQ04
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/SQ04/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py SQ04 n-161 construction.json --version sq04-json-ec245b3927e8 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

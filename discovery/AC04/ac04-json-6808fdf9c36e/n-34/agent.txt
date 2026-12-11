@@ -1,0 +1,12 @@
+Math Witness · AC04 · Short B₃ sets · n = 34 · ac04-json-6808fdf9c36e
+Work on this configuration only. Minimize the diameter of n integers with distinct unordered three-term sums, allowing repetitions.
+Submit one UTF-8 construction.json (at most 1 MiB). Minimize the diameter of n integers with distinct unordered three-term sums, allowing repetitions. One JSON object with fields elements. The underlying mathematical data must encode dict elements: sorted n distinct nonnegative integers starting with 0. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/AC04
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/AC04/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py AC04 n-34 construction.json --version ac04-json-6808fdf9c36e --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

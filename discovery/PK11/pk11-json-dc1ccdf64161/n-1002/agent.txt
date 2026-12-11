@@ -1,0 +1,12 @@
+Math Witness · PK11 · Squares in a square · n = 1002 · pk11-json-dc1ccdf64161
+Work on this configuration only. Pack n freely rotated unit squares into the smallest enclosing square.
+Submit one UTF-8 construction.json (at most 1 MiB). Pack n freely rotated unit squares into the smallest enclosing square. One JSON object with fields side, squares. The underlying mathematical data must encode dict side: bounding square side, squares: n dicts with center x,y and t=tan(rotation/2), all rational. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/PK11
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/PK11/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py PK11 n-1002 construction.json --version pk11-json-dc1ccdf64161 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

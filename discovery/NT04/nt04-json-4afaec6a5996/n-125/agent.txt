@@ -1,0 +1,12 @@
+Math Witness · NT04 · Integer complexity · n = 125 · nt04-json-4afaec6a5996
+Work on this configuration only. Express 2ⁿ−1 using the fewest copies of 1 with only addition and multiplication and no shared subexpressions.
+Submit one UTF-8 construction.json (at most 1 MiB). Express 2ⁿ−1 using the fewest copies of 1 with only addition and multiplication and no shared subexpressions. One JSON object with exactly one field "construction" containing the postfix string. The underlying mathematical data must encode a single postfix string using 1, + and * only. No spaces. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/NT04
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/NT04/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py NT04 n-125 construction.json --version nt04-json-4afaec6a5996 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

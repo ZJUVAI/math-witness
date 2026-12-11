@@ -1,0 +1,12 @@
+Math Witness · GO05 · Low-diameter cubic graphs · n = 54 · go05-json-777755a47a3c
+Work on this configuration only. On n vertices with degree at most three, minimize diameter first and total unordered pair distance second.
+Submit one UTF-8 construction.json (at most 1 MiB). On n vertices with degree at most three, minimize diameter first and total unordered pair distance second. One JSON object with exactly one field "construction" containing the array. The underlying mathematical data must encode bare list of distinct edges [u,v] with 0<=u<v<n. Rational scalars can be integers or strings like "3/5". JSON lists for all arrays. Minimize diameter * n * binomial(n, 2) + sum of the shortest-path distances of all unordered vertex pairs.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/GO05
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/GO05/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py GO05 n-54 construction.json --version go05-json-777755a47a3c --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.
