@@ -13,9 +13,10 @@ const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const SKY_INTRO_MS = 1700, SKY_STAGGER_MS = 140;
 const FRAME_HOLD_MS = 1300, FRAME_TRANSITION_MS = 900;
 const FRAME_INTERVAL_MS = FRAME_HOLD_MS + FRAME_TRANSITION_MS;
-// Eight desktop stars finish assembling before the first shared beat starts.
+const MAX_SKY_STARS = 11;
+// Let the last drawing assemble before starting the shared playback clock.
 const skyIntroStart = performance.now();
-const atlasPlaybackStart = skyIntroStart + SKY_INTRO_MS + 7 * SKY_STAGGER_MS;
+const atlasPlaybackStart = skyIntroStart + SKY_INTRO_MS + (MAX_SKY_STARS-1) * SKY_STAGGER_MS;
 function playbackTiming(now, start = atlasPlaybackStart) {
   const elapsed = Math.max(0, now - start);
   const within = elapsed % FRAME_INTERVAL_MS;
@@ -52,7 +53,7 @@ function drawEl(ctx, e, b, alpha, rs) {
   ctx.globalAlpha = Math.min(1, alpha);
   const X = v => b.ox + v * b.W, Y = v => b.oy + v * b.H, col = e.ink || COL[e.c] || COL.on;
   if (e.t === 'dot') {
-    const r = Math.max(1.4, e.r * b.H * (rs || 1)), x = X(e.x), y = Y(e.y);
+    const r = Math.max(rs < .75 ? .9 : 1.4, e.r * b.H * (rs || 1)), x = X(e.x), y = Y(e.y);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3);
     g.addColorStop(0, col); g.addColorStop(.35, col); g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 6.2832); ctx.fill();
@@ -114,7 +115,7 @@ function drawPlayback(ctx, seq, p, b, alpha, rs, now) {
     } else drawEl(ctx,shape,b,a ? alpha : alpha*t,rs);
   }
 }
-function player(seq) {
+function player(seq, {traceVerified=false} = {}) {
   const indices = seq.map((_,index) => index);
   const archive = indices.filter(i => seq[i].archived);
   const recorded = indices.filter(i => seq[i].recorded);
@@ -160,7 +161,8 @@ function player(seq) {
       const slot = beat % group.length;
       const i = group[slot], next = group[(slot + 1) % group.length];
       const t = i === next ? 0 : transition;
-      const progress = matchingFrames[slot] && !seq[i].configuration_frame ? Math.abs(1 - 2 * transition) : 1;
+      const trace = matchingFrames[slot] && (traceVerified || !seq[i].configuration_frame);
+      const progress = trace ? Math.abs(1 - 2 * transition) : 1;
       return {i,next,t,shown:t>.5?next:i,trace:progress};
     }
   };
@@ -172,7 +174,8 @@ const sky = $('sky'), skyEl = document.querySelector('.sky');
 let S = fitCanvas(sky);
 const BG = Array.from({length: 420}, () => ({x: Math.random(), y: Math.pow(Math.random(), 1.3), r: Math.random() * 1.1 + .25, tw: Math.random() * 6.28}));
 // Original hero selection, followed by other available public constructions and the rest of the atlas.
-const featuredIds = ['R22', 'R11', 'DS13', 'DG03', 'R62', 'R52', 'R49', 'AC04'];
+const featuredIds = ['PK06', 'R22', 'SP06', 'GO04', 'PK15', 'R52', 'DG13', 'SP02', 'EG08', 'R11', 'AN01',
+  'DS13', 'DG03', 'R62', 'R49', 'AC04'];
 function tourOrder(ids) {
   const eligible = new Set(ids);
   const featured = featuredIds.filter(id => eligible.has(id) && F[id]);
@@ -207,19 +210,25 @@ function skySlots(width, height, count) {
   }
   if (width <= 980) {
     const top = introBottom + 16;
-    const middle = top + (bottom - top) * .34;
     if (count <= 2) return row(10,width-10,top,bottom,count || 1);
-    const lower = (middle + bottom) / 2;
-    return [...row(10,width-10,top,middle,1), ...row(10,width-10,middle,lower,2),
-      ...row(10,width-10,lower,bottom,2)];
+    const columns = width >= 680 ? 3 : 2;
+    const rows = Math.ceil(Math.min(count,6)/columns);
+    const band = (bottom-top)/rows;
+    return Array.from({length:rows},(_,i)=>row(10,width-10,top+i*band,top+(i+1)*band,
+      Math.min(columns,count-i*columns))).flat();
   }
   const left = hero.offsetLeft + hero.offsetWidth + 20;
   const top = Math.max(76, height * .10);
   const lower = Math.max(introBottom + 20, height * .67);
   const middle = (top + lower) / 2;
   if (count <= 2) return [...row(left,width-16,top,middle,1), ...row(left,width-16,middle,lower,1)];
-  return [...row(left,width-16,top,middle,2), ...row(left,width-16,middle,lower,2),
+  const columns = width-left >= 590 ? 3 : 2;
+  const slots = [...row(left,width-16,top,middle,columns), ...row(left,width-16,middle,lower,columns),
     ...row(16,width-16,lower,bottom,4)];
+  if (columns === 3 && lower-introBottom >= 190) {
+    slots.push(...row(hero.offsetLeft,left-40,introBottom+28,lower-8,1));
+  }
+  return slots;
 }
 function skyFamily(id) {
   return F[id] || {aspect:1, n:null, direction:byId.get(id).direction,
@@ -238,12 +247,14 @@ function layout() {
     const prev = stars.get(id);
     const sameFamily = prev?.fam === fam;
     const seq = sameFamily ? prev.seq : order(fam);
-    const play = sameFamily ? prev.play : player(seq);
+    const play = sameFamily ? prev.play : player(seq,{traceVerified:true});
     const first = seq[play.first];
     const b = boxIn(first.aspect || fam.aspect, s.x, s.y, s.w, s.h);
     if (sameFamily) { prev.box = b; prev.slot = s; continue; }
     const src = new Map(); for (const e of first.els) if (e.t === 'dot') src.set(e.k, {x: Math.random(), y: Math.random() * .9});
-    stars.set(id, {id, fam, seq, play, box:b, slot:s, src, intro:skyIntroStart + index * SKY_STAGGER_MS,
+    const dots = Math.max(1,...seq.map(frame=>frame.els.filter(e=>e.t==='dot').length));
+    const dotScale = Math.min(1,Math.sqrt(40/dots));
+    stars.set(id, {id, fam, seq, play, box:b, slot:s, src, dotScale, intro:skyIntroStart + index * SKY_STAGGER_MS,
       drift:prev?.drift ?? Math.random() * 6.28});
   }
 }
@@ -286,7 +297,7 @@ function drawSky(now) {
           const s0 = st.src.get(e.k), tx = b.ox + e.x * b.W, ty = b.oy + e.y * b.H;
           const sx = st.slot.x + s0.x * st.slot.w, sy = st.slot.y + s0.y * st.slot.h;
           const x = sx + (tx - sx) * t, y = sy + (ty - sy) * t;
-          drawEl(ctx, {...e, x: (x - b.ox) / b.W, y: (y - b.oy) / b.H}, b, (.45 + .55 * t) * dim, .9);
+          drawEl(ctx, {...e, x: (x - b.ox) / b.W, y: (y - b.oy) / b.H}, b, (.45 + .55 * t) * dim, st.dotScale);
         } else drawEl(ctx, e, b, la * dim * .9);
       }
       continue;
@@ -294,12 +305,12 @@ function drawSky(now) {
     const p = st.play.at(now);
     if (lit && zt === 0) {
       ctx.save(); ctx.shadowColor = 'rgba(243,201,107,.55)'; ctx.shadowBlur = 18;
-      drawPlayback(ctx, st.seq, p, b, 1, 1.15, now); ctx.restore();
-    } else drawPlayback(ctx, st.seq, p, b, (lit ? 1 : .86) * dim, 1, now);
+      drawPlayback(ctx, st.seq, p, b, 1, st.dotScale*1.15, now); ctx.restore();
+    } else drawPlayback(ctx, st.seq, p, b, (lit ? 1 : .86) * dim, st.dotScale, now);
     // label
     if (zt < .6) {
       const it = byId.get(st.id), f = st.seq[p.shown];
-      ctx.globalAlpha = (lit ? 1 : .62) * (1 - zt / .6);
+      ctx.globalAlpha = (lit ? 1 : .85) * (1 - zt / .6);
       ctx.fillStyle = lit ? '#f3c96b' : 'rgba(230,238,255,.9)';
       ctx.font = `600 ${lit ? 13 : 12}px ${getComputedStyle(document.body).fontFamily}`;
       ctx.textAlign = 'center';
@@ -401,7 +412,7 @@ function zoomTo(id) {
   zoom.from = zoom.id && zoom.id !== id ? null : (st ? {...st.box} : null);
   if (zoom.id && zoom.id !== id) { zoom.t = .0001; }
   focusDrawing = null;
-  zoom.id = id; zoom.fam = fam; zoom.seq = order(fam); zoom.play = player(zoom.seq); zoom.target = 1;
+  zoom.id = id; zoom.fam = fam; zoom.seq = order(fam); zoom.play = player(zoom.seq,{traceVerified:true}); zoom.target = 1;
   hover = null; skyEl.classList.add('zoomed');
   const idx = tour.indexOf(id);
   $('focus').hidden = false;
@@ -416,7 +427,7 @@ function zoomTo(id) {
   $('focus-en').textContent = it.en;
   $('focus-en').hidden = !it.en || it.en.trim() === it.zh.trim();
   $('focus-brief').textContent = it.briefZh;
-  $('focus-stages').innerHTML = F[id] ? (zoom.seq.length > 1 ? '<button type="button" data-focus-play>Pause playback</button>' : '') +
+  $('focus-stages').innerHTML = F[id] ? '<button type="button" data-focus-play>Pause playback</button>' +
     zoom.seq.map((f, i) => `<button type="button" data-st="${i}">${esc(STAGE_NAME(f.stage))} ${configObjective(f.value,false)}${f.best ? ' ★' : ''}</button>`).join('') : '';
   focusPlayButton = $('focus-stages').querySelector('[data-focus-play]');
   focusStageShown = -1;
@@ -821,7 +832,7 @@ const io = new IntersectionObserver(es => {
     const cv = e.target;
     if (e.isIntersecting && !live.has(cv)) {
       const id = cv.dataset.live, fam = F[id], c = fitCanvas(cv);
-      live.set(cv, {id, ...c, play:fam ? player(order(fam)) : null, fam, drawn:null});
+      live.set(cv, {id, ...c, play:fam ? player(order(fam),{traceVerified:true}) : null, fam, drawn:null});
     } else if (!e.isIntersecting) live.delete(cv);
   }
 }, {rootMargin: '80px'});
