@@ -124,7 +124,7 @@ function player(seq) {
     const f = seq[i];
     const included = f.configuration_frame || (first?.resultId ? f.resultId : f.official || f.reference_current);
     return included && f.public_n === first.public_n &&
-      f.aspect === first.aspect && f.objective_label === first.objective_label && f.note === first.note;
+      f.aspect === first.aspect && f.objective_label === first.objective_label && (f.configuration_frame || f.note === first.note);
   });
   const atlas = archive.length ? archive : current.length ? current : recorded.length ? recorded : [0];
   let group = atlas, matchingFrames, fixed = null;
@@ -1007,7 +1007,7 @@ function displayStage(now = performance.now()) {
     if (data.hidden || data.open) fillWitnessData(data);
     $('m-canvas').setAttribute('aria-label',note);
     $('m-frame-name').textContent = STAGE_NAME(frame.stage);
-    $('m-practice-origin').textContent = official ? 'Official Sol · Validation of finality'
+    $('m-practice-origin').textContent = modalItem.history ? 'Practice · n = '+n : official ? 'Official Sol · Verified construction'
       : frame.resultId ? 'The program for contributing to the paper. Public finality' : frame.recorded ? 'Public practice records'
       : frame.archived ? 'Bases for archiving • Public finality' : 'Baseline • Open finality';
     for (const b of $('m-stages').querySelectorAll('[data-st]')) {
@@ -1068,13 +1068,13 @@ function selectModalProgram(resultId, pin = true) {
 function modalStage(fam) {
   if (!fam) return '<div class="stage"><canvas id="m-canvas" aria-hidden="true"></canvas><div class="stage-empty">No verified animation available yet.</div></div>';
   const stages = order(fam).map((f, i) =>
-    `<button type="button" data-st="${i}">${esc(STAGE_NAME(f.stage))} ${esc(f.value)}</button>`).join('');
+    `<button type="button" data-st="${i}">${modalItem.history ? 'n = '+esc(f.public_n ?? fam.n)+' · ' : ''}${esc(STAGE_NAME(f.stage))} ${esc(f.value)}</button>`).join('');
   const playButton = (mode,play,pause) => `<button type="button" data-play-mode="${mode}" data-play-label="${play}" data-pause-label="${pause}"${mode === 'recorded' ? ' data-replay' : ''}>${play}</button>`;
   const current = fam.frames.some(f => f.official || f.reference_current);
   const archive = fam.frames.some(f => f.archived);
   const controls = [];
-  if (current) controls.push(playButton('current','Rotation version construction','Pause rotation of this page'));
-  if (archive) controls.push(playButton('atlas','Rotation Archive Construction','Pause archive rotation'));
+  if (current) controls.push(playButton('current','Play current examples','Pause current examples'));
+  if (archive) controls.push(playButton('atlas','Play archived examples','Pause archived examples'));
   if (!current && !archive) controls.push(playButton('atlas','Construction carousel','Time out for rebuff'));
   if (modalItem.family.practice_example?.frames?.length) controls.push(playButton('recorded','Play Practice Record','Pause Playback'));
   const pending = modalItem.official?.model && !fam.frames.some(officialFrame)
@@ -1130,16 +1130,16 @@ function renderModal(it, saved) {
     `<button type="button" data-tier="${i+1}">Size ${i+1}</button>`).join('');
   $('m-in').innerHTML = `<div class="m-head">
     <div style="min-width:0"><div class="m-meta"><span class="tile-id">${esc(id)}</span><span class="chip">${esc(it.areaZh)}</span>
-      <span class="chip">${it.history ? 'Archived protocol' : open ? 'Open submissions' : 'Closed to submissions'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
+      <span class="chip">${it.history ? 'Practice examples only' : open ? 'Open submissions' : 'Closed to submissions'}</span>${direction ? `<span class="chip">${direction}</span>` : ''}${marker ? `<span class="chip">${marker}</span>` : ''}</div>
       <h2 id="m-title">${esc(it.en)}</h2><p class="m-brief">${esc(it.briefZh)}</p></div>
-    <div style="display:flex;gap:16px;align-items:flex-start"><div class="m-score">${score}</div><button type="button" class="close" data-close aria-label="Close">×</button></div></div>
-    <div class="m-body"><div>
-      <section class="panel"><div class="p-h"><h3>Construction view</h3><span id="m-practice-origin">${fam ? 'Public example' : 'Pending'}</span></div>${modalStage(fam)}</section>
+    <div style="display:flex;gap:16px;align-items:flex-start"><div class="m-score"${it.history ? ' hidden' : ''}>${score}</div><button type="button" class="close" data-close aria-label="Close">×</button></div></div>
+    <div class="m-body ${it.history ? 'practice-body' : ''}"><div>
+      <section class="panel"><div class="p-h"><h3>${it.history ? 'Practice examples' : 'Construction view'}</h3><span id="m-practice-origin">${fam ? 'Public example' : 'Pending'}</span></div>${modalStage(fam)}</section>
       <section class="panel def"><div class="p-h"><h3>Problem definition</h3></div><p>${esc(it.row.definition || it.briefZh)}</p><div data-math-objective="${esc(it.id)}"></div>
         
         ${submission}</section>
       <section class="panel"><p class="src"><b>Source</b>　${esc(it.row.source_name || 'No open source records available')}<br><b>Protocol version</b>　${esc(it.row.benchmark_version || 'No public version available')}</p></section>
-    </div><div>
+    </div><div${it.history ? ' hidden' : ''}>
       <section class="panel"><div class="p-h"><h3>Verified results</h3>${picker}</div><div id="m-program-info">${modalProgramInfo()}</div></section>
       <section class="panel"><div class="p-h"><h3>Results and baselines by size</h3><div class="ref-tabs" id="ref-tabs">${tabs}</div></div>
         <div id="ref-box"></div></section>
@@ -1505,25 +1505,31 @@ function renderConfigModal(item, saved) {
     `<button type="button" data-cfg-change="${esc(candidate.id)}" aria-label="Public size n = ${candidate.n}"
        aria-pressed="${candidate===cfg}"><span aria-hidden="true" class="cfg-n-label">n = </span>${candidate.n}</button>`).join('');
   const markers=scene?.frames.map((frame,index)=>
-    `<button type="button" data-cfg-marker="${esc(frame.resultId)}" aria-label="${esc('Select No '+(index+1)+' Query, '+frame.stage)}"
+    `<button type="button" data-cfg-marker="${esc(frame.resultId)}" aria-label="${esc('Show construction '+(index+1)+': '+frame.stage)}"
        title="${esc(frame.stage)}" aria-pressed="false"></button>`).join('') || '';
   const isPacking=feed.family_id==='PK06';
+  const study = isPacking || feed.family_id==='DG07';
+  const measure = isPacking ? 'Enclosing radius' : 'Unit-distance pairs';
+  const brief = isPacking ? 'Pack disks of radii 1 through n into the smallest enclosing circle.' :
+    'Place n distinct points in the plane to maximize the number of pairs exactly one unit apart.';
   const definition = isPacking
     ? `Pack disks of radii 1 through ${cfg.n} into the smallest circle centered at the origin. Tangency is allowed; disk interiors must be disjoint. Let <i>c</i><sub>i</sub> denote the center of disk <i>i</i>.`
-    : esc(item.row.definition || item.briefZh);
+    : feed.family_id==='DG07' ? `Choose ${cfg.n} distinct points in the plane. Count each unordered pair exactly one unit apart once. Maximize this count.` : esc(item.row.definition || item.briefZh);
   const proof=item.row.proven_optimality ? `<span class="chip">${proofLabel(item)}</span>` : '';
-  const board=renderConfigModalRanking(cfg);
-  $('m-in').innerHTML=`<header class="m-head cfg-head"><div>
-      <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>Verified JSON submissions</span>${proof}</div>
-      <h2 id="m-title" tabindex="-1" autofocus>${esc(item.en)}</h2>
-    </div><button class="close" type="button" data-close aria-label="Close the card">×</button></header>
-    <div class="cfg-options"><div class="tabs" role="group" aria-label="Public size">${scaleButtons}</div></div>
-    <div class="m-body cfg-body">
-      <div class="cfg-study">
-        <section class="cfg-definition" aria-labelledby="cfg-definition-title">
+  const board=study ? null : renderConfigModalRanking(cfg);
+  const definitionPanel = `<section class="cfg-definition" aria-labelledby="cfg-definition-title">
           <h3 id="cfg-definition-title">Problem definition</h3><p>${definition}</p><div data-math-objective="${esc(item.id)}"></div>
           ${cfg.constraints ? `<p>${esc(cfg.constraints)}</p>` : ''}
-        </section>
+        </section>`;
+  const historical = feed.protocol_version === "pk06-json-v1";
+  $('m-in').innerHTML=`<header class="m-head cfg-head ${study ? 'study-head' : ''}"><div>
+      <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>${study ? (historical ? 'Archived results · PK06 v1' : isPacking ? 'Disk packing' : 'Discrete geometry') : 'Verified JSON submissions'}</span>${proof}</div>
+      <h2 id="m-title" tabindex="-1" autofocus>${esc(item.en)}</h2>${study ? `<p class="study-brief">${brief}</p>` : ''}
+    </div><button class="close" type="button" data-close aria-label="Close the card">×</button></header>
+    <div class="cfg-options ${study ? 'study-options' : ''}">${study ? '<span>Public size</span>' : ''}<div class="tabs" role="group" aria-label="Public size">${scaleButtons}</div></div>
+    <div class="m-body cfg-body ${study ? 'study-body' : ''}">
+      <div class="cfg-study">
+        ${study ? `<div class="study-stage-title"><h3>Construction</h3><span>${measure} ${isPacking?'↓':'↑'}</span></div>` : definitionPanel}
         <figure class="cfg-figure"><div class="stage cfg-stage">
           ${scene ? '<canvas id="cfg-canvas" role="img"></canvas>' : '<div class="stage-empty">No geometric view available</div>'}
           <span id="cfg-origin" class="cfg-origin"></span>
@@ -1534,12 +1540,13 @@ function renderConfigModal(item, saved) {
             <span id="cfg-frame-number"></span></div></div>` : ''}
         </div>
         <figcaption id="cfg-objective"><div class="cfg-reading">
-          <span>${isPacking?'Enclosing radius':'Objective'} <strong id="cfg-approx"></strong></span><span id="cfg-score"></span>
+          <span>${study?measure:'Objective'} <strong id="cfg-approx"></strong></span><span id="cfg-score"></span>
         </div><div id="cfg-sources"></div>
         </figcaption></figure>
+        ${study ? `<details class="study-formula"><summary>Definition and constraints</summary>${definitionPanel}</details>` : ''}
       </div>
       <div class="cfg-aside cfg-results">
-        <section aria-labelledby="cfg-official-title" data-cfg-board="official">
+        ${study ? configStudyPanels(cfg) : `        <section aria-labelledby="cfg-official-title" data-cfg-board="official">
           <div class="cfg-section-head"><h3 id="cfg-official-title">Official model</h3><span>n = ${cfg.n}</span></div>
           ${board.official}
         </section>
@@ -1547,12 +1554,13 @@ function renderConfigModal(item, saved) {
         <section aria-labelledby="cfg-results-title" data-cfg-board="community">
           <div class="cfg-section-head"><h3 id="cfg-results-title">Top contributors</h3><span>Personal best · Top ${CONFIG_SHOWCASE_LIMIT}</span></div>
           ${board.community}
-        </section>
+        </section>`}
+        ${study && !historical ? '<section id="cfg-submit" data-cfg-submission></section>' : ''}
       </div>
     </div>`;
   if (!modal.open) modal.showModal();
   modalOpen=true;
-  mountConfigSubmission($('cfg-submit'),feed,cfg);
+  if ($('cfg-submit')) mountConfigSubmission($('cfg-submit'),feed,cfg);
   for (const id of retainedDetails) {
     const detail=$(id);
     if (detail && modal.contains(detail)) detail.open=true;
@@ -1590,6 +1598,40 @@ function renderConfigModal(item, saved) {
       node.tagName==='SUMMARY' && focus.parentElement?.id && focus.parentElement.id===node.parentElement?.id));
     (control || modal.querySelector('[data-close]')).focus({preventScroll:true});
   }
+}
+
+function configStudyPanels(cfg) {
+  const minimize=cfg.direction==='min';
+  const places=configShowcaseStandings(cfg);
+  // Compare the underlying rationals before rounding for display.
+  const [base,den]=configObjectiveFraction(cfg.base.objective);
+  let leader=null, best=base, bestDen=den;
+  for (const record of configPilotEntries(cfg)) {
+    const [num,d]=configObjectiveFraction(record.objective);
+    if (minimize ? num*bestDen < best*d : num*bestDen > best*d) {
+      leader=record; best=num; bestDen=d;
+    }
+  }
+  const gap=minimize ? base*bestDen-best*den : best*den-base*bestDen;
+  const percent=100*Number(gap)/Number(base*bestDen);
+  const gain=gap===0n ? '0%' : new Intl.NumberFormat('en-US',{maximumSignificantDigits:3}).format(percent)+'%';
+  const metric=(label,value,note)=>`<div><dt>${label}</dt><dd>${value}</dd><small>${note}</small></div>`;
+  const baseLabel=configBaseLabel(cfg);
+  const jointBest = !leader && places.find(({record})=>{
+    const [num,d]=configObjectiveFraction(record.objective);
+    return num*den === base*d;
+  });
+  const bestName=leader?.author_name || (jointBest ? 'Base · matched by '+jointBest.record.author_name : 'Base');
+  const stats=`<section class="study-summary"><h3>Results for n = ${cfg.n}</h3><dl>${
+    metric(minimize?'Base radius':'Base pair count',configObjective(cfg.base.objective,false),esc(baseLabel))}${
+    metric(minimize?'Best radius':'Best pair count',configObjective(leader?.objective ?? cfg.base.objective,false),esc(bestName))}
+    </dl><p class="study-gain"><strong>${gain}</strong> ${minimize?'radius reduction':'increase in pairs'} from Base</p></section>`;
+  const rows=places.map(({record,rank})=>`<li><button type="button" class="cfg-result study-row" data-cfg-entry="${esc(record.id)}" aria-pressed="false">
+    <span class="cfg-place">${rank}</span><span class="cfg-who">${esc(record.author_name)}<small>${record.kind==='model'?'Official model':'Community'}${record.replication?' · Base replication':''}</small></span>
+    <span>${configObjective(record.objective,false)}</span><strong>${fmt(record.score)}</strong></button></li>`).join('');
+  return stats+`<section class="study-board"><div class="cfg-section-head"><h3>Top 5</h3><span>n = ${cfg.n}</span></div>${rows ?
+    `<div class="study-columns" aria-hidden="true"><span>#</span><span>Constructor</span><span>${minimize?'Radius':'Pairs'}</span><span>Score</span></div><ol>${rows}</ol>` :
+    '<p class="cfg-empty">Awaiting the first verified submission for this size.</p>'}</section>`;
 }
 
 function configModalResult(record, rank=null) {
@@ -1664,7 +1706,7 @@ function renderConfigReadout(note) {
     play.disabled=play.hidden;
     play.dataset.playing=String(playing);
     play.textContent=playing?'Pause':'Play';
-    play.setAttribute('aria-label',playing?'Time out for rebuff':'Revert');
+    play.setAttribute('aria-label',playing?'Pause carousel':'Play carousel');
     modal.querySelector('[data-cfg-replay]').hidden=reduced;
   }
 }
@@ -1687,7 +1729,7 @@ function initConfigStage(saved) {
   const sameSequence=restoring && scene && saved.playlist?.length===scene.frames.length &&
     scene.frames.every((frame,i)=>saved.playlist[i]===frame.resultId);
   const gather=!reduced && entryId==='base' && scene?.byRecord.has('base') ?
-    (restoring ? saved.gather : !saved?.switched && configGather(now)) : null;
+    (restoring ? saved.gather : (!saved?.switched || ['PK06','DG07'].includes(modalItem.config.family_id)) && configGather(now)) : null;
   const anchor=sameSequence ? saved.firstBeat : gather?.beat ??
     (!restoring && entryId==='base' ? nextConfigBeat(now) : undefined);
   chooseConfigEntry(entryId,restoring ? saved.playing : entryId==='base',anchor,gather);

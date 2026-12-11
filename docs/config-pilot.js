@@ -105,7 +105,7 @@ function adaptConfigPilot(raw) {
           model_version:record.model_version || [record.model,record.effort].filter(Boolean).join(' · '),
           score:record.score,objective:String(record.objective),witness:record.construction,
           unit_edges:record.unit_edges,witness_json:record.construction_json,replication:record.reproduction,
-          outcome:record.outcome,
+          outcome:record.outcome, received_at_us:record.received_at_us,
           pr_url:record.pr_url,source_url:record.source_url || record.citations?.[0]
           };
         })
@@ -227,10 +227,29 @@ function configCommunityPlaces(cfg, records) {
   });
 }
 
+// Equal scores share a rank. Arrival order breaks ties for display when published.
+function configShowcaseStandings(config) {
+  const best = new Map();
+  const order = (a,b) => b.score-a.score ||
+    (a.received_at_us ?? Infinity)-(b.received_at_us ?? Infinity) || a.id.localeCompare(b.id);
+  for (const record of configPilotEntries(config).sort(order)) {
+    const key = record.kind + '/' + record.author_id;
+    if (!best.has(key)) best.set(key,record);
+  }
+  const records = [...best.values()].slice(0,CONFIG_SHOWCASE_LIMIT);
+  let rank = 0;
+  return records.map((record,i) => {
+    if (!i || record.score !== records[i-1].score) rank=i+1;
+    return {record,rank};
+  });
+}
+
 function configPilotScene(row, config) {
   const base = {...config.base, id:'base', author_name:'Base'};
   const all = configPilotEntries(config);
-  const winners = configCommunityPlaces(config,all.filter(r=>r.kind==='community')).map(p=>p.record);
+  const showcase = ['PK06','DG07'].includes(row.family_id);
+  const winners = (showcase ? configShowcaseStandings(config) :
+    configCommunityPlaces(config,all.filter(r=>r.kind==='community'))).map(p=>p.record);
   const automaticIds = new Set(winners.map(r=>r.id));
   const candidates = winners.map(record => ({
     record, fraction:configObjectiveFraction(record.objective)
@@ -240,7 +259,7 @@ function configPilotScene(row, config) {
     if (diff===0n) return 0; // preserve the evaluator's stable tie order
     return (diff>0n ? 1 : -1) * (config.direction==='min' ? 1 : -1);
   });
-  const records = [base,...candidates.map(item=>item.record),...all.filter(r=>r.kind==='model')];
+  const records = [base,...candidates.map(item=>item.record),...all.filter(r=>!automaticIds.has(r.id) && r.kind==='model')];
   let sharedRadius = 0;
   if (row.family_id==='PK06') {
     for (const record of records) {
