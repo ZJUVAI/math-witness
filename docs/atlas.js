@@ -184,7 +184,7 @@ function animationStatus(it) {
   if (!frames?.length) return 'Awaiting visualization';
   if (it.config) return 'Verified construction';
   if (frames.some(frame => frame.official)) return 'Verified official construction';
-  return frames.some(frame => frame.recorded) ? 'Public example Playback' : 'Openly practice finality';
+  return frames.some(frame => frame.recorded) ? 'Public example replay' : 'Public example construction';
 }
 let tour = tourOrder(items.map(it => it.id));
 let skyOpener = null, skyScroll = null;
@@ -810,7 +810,7 @@ function regionHTML(a, list, filtering) {
   const all = items.filter(x => x.area === a.key);
   const sorted = sortFam(list), expanded = filtering || state.more.has(a.key), shown = expanded ? sorted : sorted.slice(0, LIMIT);
   const stats = `${all.length} problem families, <b>${all.filter(it => F[it.id]).length}</b> with verified constructions, ${all.filter(openForSubmission).length} accept submissions.`;
-  const more = filtering || sorted.length <= LIMIT ? '' : `<button type="button" class="r-more" data-more="${a.key}">${expanded ? 'Collapse' : `Expand the rest ${sorted.length - LIMIT} constellations`}</button>`;
+  const more = filtering || sorted.length <= LIMIT ? '' : `<button type="button" class="r-more" data-more="${a.key}">${expanded ? 'Collapse' : `Show ${sorted.length - LIMIT} more`}</button>`;
   return `<section class="region" id="r-${a.key}" data-area="${a.key}">
     <header class="r-side"><h3>${esc(a.zh)}</h3><p class="r-intro">${esc(AREA_INTRO[a.key] || '')}</p><p class="r-stats">${stats}</p></header>
     <ul class="r-stars">${shown.map(starHTML).join('')}</ul>${more}</section>`;
@@ -1108,7 +1108,7 @@ function renderModal(it, saved) {
     : `<b style="color:${band(headlineScore)}">${fmt(headlineScore)}</b><span>${official ? 'Official Sol' : 'Received Best'} · Five-size mean</span>`;
   const choices = records.map(r=>`<option value="${esc(r.result_id)}">${esc(programLabel(r))}</option>`);
   if (official) choices.unshift(`<option value="${officialOption}">Official Sol · Official evaluation</option>`);
-  const picker = choices.length ? `<label>Procedures <select id="m-program">${choices.join('')}</select></label>` : '';
+  const picker = choices.length ? `<label>Program <select id="m-program">${choices.join('')}</select></label>` : '';
   const submission = open ? `<p>${modalLink(it.row.submission_url,'View the public page, examiners and presentations')}</p>
     <div class="dl"><button type="button" data-dl="py">Download solver.py Templates</button><button type="button" data-dl="json">Download meta.json</button></div>` : '';
   const direction = {max:'Maximize',min:'Minimize'}[it.direction];
@@ -1441,7 +1441,7 @@ function renderConfigCurve() {
 
 function configPilotCopy() {
   const hero = document.querySelector('.hero .lede');
-  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + Object.keys(pilot.config_feeds).length + ' families accept submissions. Choose one of five public sizes and submit a construction as JSON.';
+  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length + ' families accept submissions. Choose one of five public sizes and submit a construction as JSON.';
   document.querySelector('.about-lead p').textContent='For each size, the evaluator verifies a concrete construction and measures its objective. A Base may come from a published construction, a cross-size transfer or an internal search.';
   document.querySelector('.steps').innerHTML=[
     ['Choose a size','Open a problem and select one of its five public configurations.'],

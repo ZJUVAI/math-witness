@@ -407,3 +407,5 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
 .cfg-submit-actions,.hero-actions{flex-wrap:wrap}
 .cfg-result .cfg-who{overflow-wrap:anywhere}
 @media(max-width:660px){.hero h1{font-size:clamp(2.1rem,8vw,3rem)}.hero .lede{max-width:38ch}.nav-links{overflow-x:auto;white-space:nowrap}.cfg-options .tabs{flex-wrap:wrap}}
+
+@media (max-width: 660px) { .tools { min-width: 0; max-width: 100%; } .tools .tabs { flex-wrap: wrap; max-width: 100%; } .tools label { max-width: 100%; } .tools select { min-width: 0; max-width: 100%; } }

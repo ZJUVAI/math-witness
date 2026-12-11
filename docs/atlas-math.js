@@ -34,8 +34,10 @@
         let depth=1,i=tokens.lastIndex;
         for (;i<text.length && depth;i++) {if(text[i]==='(')depth++; else if(text[i]===')')depth--;}
         if(depth) continue;
-        const inner=text.slice(tokens.lastIndex,i-1).replace(/−/g,'-').replace(/√([a-z])/gi,'\\sqrt{$1}');
+        let inner=text.slice(tokens.lastIndex,i-1).replace(/−/g,'-').replace(/√([a-z])/gi,'\\sqrt{$1}');
         if(!/^[\d\sa-z()+*/{}\\-]+$/i.test(inner)) continue;
+        const fraction = inner.match(/^([^/]+)\/([a-z0-9]+)$/i);
+        if (fraction) inner='\\frac{'+fraction[1]+'}{'+fraction[2]+'}';
         tex=m[5]==='sqrt'?'\\sqrt{'+inner+'}':m[5]==='ceil'?'\\left\\lceil '+inner+' \\right\\rceil':'\\left\\lfloor '+inner+' \\right\\rfloor';
         tokens.lastIndex=i;
       }
