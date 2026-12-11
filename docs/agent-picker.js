@@ -9,7 +9,7 @@ const agentPicker = (() => {
   function liveRows() {
     const rows = [];
     for (const feed of Object.values(pilot?.config_feeds || {})) {
-      if (feed.data_kind === 'ui_fixture') continue;
+      if (['ui_fixture','evaluation'].includes(feed.data_kind)) continue;
       for (const cfg of feed.configurations) {
         const option = lookup(feed,cfg);
         if (!option) continue;

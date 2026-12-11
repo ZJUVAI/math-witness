@@ -4,7 +4,11 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
   if (!Number.isInteger(practice?.public_n) || practice.public_n <= 0 ||
       practice.objective == null || practice.witness == null) return null;
   const n = practice.public_n;
-  const witness = practice.witness;
+  const payload = practice.witness;
+  // A per-size JSON submission wraps a sequence or expression in an object.
+  const witness = (Array.isArray(payload.construction) || typeof payload.construction === 'string') &&
+    Object.keys(payload).length === 1
+    ? payload.construction : payload;
   const els = [];
   let aspect = 1;
   let note = '';

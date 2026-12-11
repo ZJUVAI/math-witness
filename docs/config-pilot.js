@@ -3,7 +3,7 @@ const CONFIG_SHOWCASE_LIMIT = 5;
 
 function configBaseLabel(cfg) {
   if (cfg.base.kind === 'cross_size_transfer') return `Cross-size transfer Base (n=${cfg.base.source_n} → ${cfg.n}, not a same-size record)`;
-  return {academic:'Published Base',internal:'Internal Base',public_reference:'Published reference (record status unconfirmed)'}[cfg.base.kind];
+  return {academic:'Published Base',internal:'Internal Base',historical_same_size:'Verified archive at this size',public_reference:'Published reference (record status unconfirmed)'}[cfg.base.kind];
 }
 
 function checkConfigPilot(feed) {
@@ -21,13 +21,18 @@ function checkConfigPilot(feed) {
     if (!text(cfg.id) || configIds.has(cfg.id) || !Number.isSafeInteger(cfg.n) ||
         cfg.n <= (configs[index-1]?.n ?? 0) || !['max','min'].includes(cfg.direction) ||
         !https(cfg.submission_url) || !text(cfg.base?.version) ||
-        !['academic','internal','public_reference','cross_size_transfer'].includes(cfg.base.kind) || !text(cfg.base.source?.label) ||
+        !['academic','internal','public_reference','cross_size_transfer','historical_same_size'].includes(cfg.base.kind) || !text(cfg.base.source?.label) ||
         !witness(cfg.base) || !Array.isArray(cfg.submissions)) throw Error('Profile-by-Segregation or Base Invalid');
     if (cfg.base.kind === 'cross_size_transfer' && (!Number.isSafeInteger(cfg.base.source_n) ||
         cfg.base.source_n <= 0 || cfg.base.source_n === cfg.n || cfg.base.record_status !== 'not_same_size_record')) {
       throw Error('Lack of sources for cross-scale migration');
     }
     configIds.add(cfg.id);
+    if (cfg.base.objective_rank !== undefined) {
+      const records=[cfg.base,...cfg.submissions.filter(r=>r.status==='verified')];
+      if (records.some(r=>!Number.isSafeInteger(r.objective_rank) || r.objective_rank<1))
+        throw Error('Missing certified objective order');
+    }
     const submissionIds = new Set();
     for (const record of cfg.submissions) {
       if (!text(record?.id) || record.id === 'base' || submissionIds.has(record.id) ||
@@ -87,7 +92,7 @@ function adaptConfigPilot(raw) {
           'R It’s the outer circle radius; centers By Radius 1 Present n Give in turn [x,y].Value Use JSON Integer or fraction string (e.g., "17/4").The outer circle is centered on the original, and there’s no overlap between the discs.' : family.family_id==='R52' ? 'signs Give n One ±1 Integer number, where it happens floor(n/3) One +1.Quantification of squares based on the number of non-zero cycle differentials, as small as possible.' : ''),
         submission_url:cfg.submission_url || family.submission_url || defaultPage,
         standings:{community:cfg.leaderboard, model:cfg.official_models},
-        base:{version,kind:baseline.kind,objective:String(baseline.objective),
+        base:{version,kind:baseline.kind,objective:String(baseline.objective),objective_rank:baseline.objective_rank,
           unit_edges:baseline.unit_edges,witness:baseline.construction,witness_json:baseline.construction_json,source,
           method:baseline.method, source_n:baseline.source_n, record_status:baseline.record_status},
         submissions:(cfg.results || []).map(record => {
@@ -103,7 +108,8 @@ function adaptConfigPilot(raw) {
           author_id:record.author_id || (typeof record.author === 'string' ? record.author : record.author?.id || record.author?.login),
           author_name:typeof record.author === 'string' ? record.author : record.author?.display_name || record.author?.name || record.author?.login,
           model_version:record.model_version || [record.model,record.effort].filter(Boolean).join(' · '),
-          score:record.score,objective:String(record.objective),witness:record.construction,
+          score:record.score,objective:String(record.objective),objective_rank:record.objective_rank,
+          improvement_percent:record.improvement_percent,witness:record.construction,
           unit_edges:record.unit_edges,witness_json:record.construction_json,replication:record.reproduction,
           outcome:record.outcome, received_at_us:record.received_at_us,
           pr_url:record.pr_url,source_url:record.source_url || record.citations?.[0]
@@ -230,7 +236,7 @@ function configCommunityPlaces(cfg, records) {
 // Equal scores share a rank. Arrival order breaks ties for display when published.
 function configShowcaseStandings(config) {
   const best = new Map();
-  const order = (a,b) => b.score-a.score ||
+  const order = (a,b) => (a.objective_rank-b.objective_rank) || b.score-a.score ||
     (a.received_at_us ?? Infinity)-(b.received_at_us ?? Infinity) || a.id.localeCompare(b.id);
   for (const record of configPilotEntries(config).sort(order)) {
     const key = record.kind + '/' + record.author_id;
@@ -239,7 +245,7 @@ function configShowcaseStandings(config) {
   const records = [...best.values()].slice(0,CONFIG_SHOWCASE_LIMIT);
   let rank = 0;
   return records.map((record,i) => {
-    if (!i || record.score !== records[i-1].score) rank=i+1;
+    if (!i || (record.objective_rank ?? record.score) !== (records[i-1].objective_rank ?? records[i-1].score)) rank=i+1;
     return {record,rank};
   });
 }
@@ -253,6 +259,8 @@ function configPilotScene(row, config) {
     record, fraction:configObjectiveFraction(record.objective)
   }));
   candidates.sort((a,b) => {
+    if (Number.isInteger(a.record.objective_rank))
+      return b.record.objective_rank-a.record.objective_rank;
     const diff=a.fraction[0]*b.fraction[1] - b.fraction[0]*a.fraction[1];
     if (diff===0n) return 0; // preserve the evaluator's stable tie order
     return (diff>0n ? 1 : -1) * (config.direction==='min' ? 1 : -1);

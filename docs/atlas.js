@@ -179,8 +179,11 @@ function tourOrder(ids) {
   const active = pilot.config_feed?.family_id;
   return [...new Set([...(eligible.has(active) ? [active] : []), ...featured, ...ids.filter(id => F[id]), ...ids])];
 }
-function openForSubmission(it) { return Boolean(pilot.config_feed ? it.config : it.row.submission_url); }
-function submissionStatus(it) { return it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
+function openForSubmission(it) {
+  if (!pilot.config_feed) return Boolean(it.row.submission_url);
+  return Boolean(it.config && it.config.data_kind !== 'evaluation');
+}
+function submissionStatus(it) { return it.config?.data_kind === 'evaluation' ? 'Official evaluation' : it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
 function animationStatus(it) {
   const frames = F[it.id]?.frames;
   if (!frames?.length) return 'Awaiting visualization';
@@ -489,7 +492,7 @@ document.addEventListener('atlas-filter', event => {
 function renderAtlasStats() {
   $('n-fam').textContent = items.length;
   $('n-areas').textContent = D.areas.length;
-  const stats = pilot.config_feed ? [[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length,'Families open for submissions'],[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length*5,'Public configurations']]
+  const stats = pilot.config_feed ? [[items.filter(openForSubmission).length,'Families open for submissions'],[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length*5,'Public configurations']]
     : [[items.filter(it => F[it.id]).length,'A question group has been publicly constructed'], [items.filter(openForSubmission).length,'Families accepting submissions']];
   $('stats').innerHTML = [[items.length,'Problem families'], [D.areas.length,'Mathematical fields'], ...stats]
     .map(([value, label]) => `<div><dt>${value}</dt><dd>${label}</dd></div>`).join('');
@@ -1077,15 +1080,29 @@ function configCoverageLabel(feed) {
   return 'Community coverage ' + count + ' / ' + feed.configurations.length;
 }
 
+function approximateRatio(numerator, denominator) {
+  const num = String(numerator), den = String(denominator);
+  const a = num.replace(/^-/,''), b = den.replace(/^-/,'');
+  const leading = Number(a.slice(0,15))/Number(b.slice(0,15));
+  const exponent = Math.max(0,a.length-15)-Math.max(0,b.length-15);
+  return (num.startsWith('-') === den.startsWith('-') ? 1 : -1) * leading * 10**exponent;
+}
+
 function configObjective(value, includeExact=true) {
   const text = String(value);
   const parts = text.split('/');
-  if (parts.length !== 2) return esc(text);
-  const valueAsNumber = Number(parts[0])/Number(parts[1]);
+  if (parts.length !== 2) {
+    if (/^-?\d{15,}$/.test(text)) {
+      const digits=text.replace(/^-/, '');
+      return '<span title="'+esc(text)+'">≈ '+(text.startsWith('-')?'-':'')+digits[0]+'.'+digits.slice(1,5)+' × 10<sup>'+(digits.length-1)+'</sup></span>';
+    }
+    return esc(text);
+  }
+  const valueAsNumber = approximateRatio(parts[0],parts[1]);
   if (!Number.isFinite(valueAsNumber)) return esc(text);
   return '<span title="' + esc(text) + '">≈ ' + new Intl.NumberFormat('en-US',{
     useGrouping:false, maximumFractionDigits:4
-  }).format(valueAsNumber) + '</span>' + (includeExact ? '<small class="cfg-exact"> ' + esc(text) + '</small>' : '');
+  }).format(valueAsNumber) + '</span>' + (includeExact && text.length <= 80 ? '<small class="cfg-exact"> ' + esc(text) + '</small>' : '');
 }
 
 function configTable(columns, rows) {
@@ -1218,7 +1235,7 @@ function renderConfigCurve() {
 
 function configPilotCopy() {
   const hero = document.querySelector('.hero .lede');
-  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length + ' families are open for submissions.';
+  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + items.filter(openForSubmission).length + ' families are open for submissions.';
   document.querySelector('.about-lead p').textContent='For each size, the evaluator verifies a concrete construction and measures its objective. A Base may come from a published construction, a cross-size transfer or an internal search.';
   document.querySelector('.steps').innerHTML=[
     ['Choose a size','Open a problem and select one of its five public configurations.'],
@@ -1303,7 +1320,7 @@ function renderFamilyCard(item, saved) {
   const oldSubmission=!feed && openForSubmission(item) ? `<section><h3>Program submissions</h3><p>${publicBoardLink(item.row.submission_url,'Submission guide')}</p><div class="dl"><button type="button" data-dl="py">Download solver.py</button><button type="button" data-dl="json">Download meta.json</button></div></section>` : '';
   $('m-in').innerHTML=`<header class="m-head cfg-head study-head"><div>
       <div class="m-meta"><span class="tile-id">${esc(item.id)}</span><span>${esc(item.areaZh)}</span>
-      ${feed ? (historical?'<span class="chip">Archived results</span>':'') : '<span class="chip">Practice examples only</span>'}${proof}</div>
+      ${feed ? (historical?'<span class="chip">Archived results</span>':feed.data_kind === 'evaluation'?'<span class="chip">Official evaluation</span>':'') : '<span class="chip">Practice examples only</span>'}${proof}</div>
       <h2 id="m-title" tabindex="-1" autofocus>${esc(item.en)}</h2><p class="study-brief">${brief}</p>
     </div><button class="close" type="button" data-close aria-label="Close the card">×</button></header>
     <div class="cfg-options study-options"><span>${sizeLabel}</span><div class="tabs" role="group" aria-label="${sizeLabel}">${scaleButtons || '<span class="cfg-empty">No published size</span>'}</div></div>
@@ -1328,7 +1345,7 @@ function renderFamilyCard(item, saved) {
       </div>
       <div class="cfg-aside cfg-results">
         ${feed ? configStudyPanels(cfg,isPacking?'radius':unitPairs?'pairs':'objective') : practicePanels(item,cfg)}
-        ${feed && !historical ? '<section id="cfg-submit" data-cfg-submission></section>' : oldSubmission}
+        ${feed && !historical && openForSubmission(item) ? '<section id="cfg-submit" data-cfg-submission></section>' : oldSubmission}
       </div>
     </div>`;
   if (!modal.open) modal.showModal();
@@ -1381,18 +1398,21 @@ function configStudyPanels(cfg,metricName) {
   let leader=null, best=base, bestDen=den;
   for (const record of configPilotEntries(cfg)) {
     const [num,d]=configObjectiveFraction(record.objective);
-    if (minimize ? num*bestDen < best*d : num*bestDen > best*d) {
+    const improved=cfg.base.objective_rank !== undefined
+      ? record.objective_rank < (leader || cfg.base).objective_rank
+      : minimize ? num*bestDen < best*d : num*bestDen > best*d;
+    if (improved) {
       leader=record; best=num; bestDen=d;
     }
   }
   const gap=minimize ? base*bestDen-best*den : best*den-base*bestDen;
-  const percent=100*Number(gap)/Math.abs(Number(base*bestDen));
-  const gain=gap===0n ? '0%' : !Number.isFinite(percent) ? null : new Intl.NumberFormat('en-US',{maximumSignificantDigits:3}).format(percent)+'%';
+  const percent=leader?.improvement_percent == null ? 100*approximateRatio(gap,base*bestDen) : Number(leader.improvement_percent);
+  const gain=!leader ? '0%' : !Number.isFinite(percent) ? null : new Intl.NumberFormat('en-US',{maximumSignificantDigits:3}).format(percent)+'%';
   const metric=(label,value,note)=>`<div><dt>${label}</dt><dd>${value}</dd><small>${note}</small></div>`;
   const baseLabel=configBaseLabel(cfg);
   const jointBest = !leader && places.find(({record})=>{
     const [num,d]=configObjectiveFraction(record.objective);
-    return num*den === base*d;
+    return cfg.base.objective_rank !== undefined ? record.objective_rank===cfg.base.objective_rank : num*den === base*d;
   });
   const bestName=leader?.author_name || (jointBest ? 'Base · matched by '+jointBest.record.author_name : 'Base');
   const stats=`<section class="study-summary"><h3>Results for n = ${cfg.n}</h3><dl>${
