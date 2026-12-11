@@ -30,53 +30,7 @@ let configBoardIndex = 0, configCurveKey = null, configModal = null;
 function band(v) { if (v == null) return 'var(--untested)'; if (v < 40) return 'var(--loss)'; if (v < 50) return 'var(--under)'; if (v === 50) return 'var(--tie)'; if (v <= 65) return 'var(--over)'; return 'var(--strong)'; }
 
 /* ---------------- construction renderer ---------------- */
-const COL = {on: '#eef3ff', off: 'rgba(180,200,240,.35)', line: 'rgba(170,190,230,.45)', hot: '#ff8a6b', a: '#9fd0ff', b: '#ffc98a'};
 const NUMK = {dot: ['x', 'y', 'r'], seg: ['x1', 'y1', 'x2', 'y2'], arc: ['x1', 'x2', 'y', 'h'], cell: ['x', 'y', 'w', 'h']};
-function order(fam) {
-  // Round 19 starts with greedy, then compares the other methods from worst to best.
-  const archive = fam.frames.filter(frame => frame.archived);
-  if (!archive.length) return fam.frames;
-  const greedy = archive.find(frame => frame.stage === 'Archive G') || archive[0];
-  const rest = archive.filter(frame => frame !== greedy).sort((a,b) =>
-    fam.direction === 'max' ? a.num - b.num : b.num - a.num);
-  return [greedy, ...rest, ...fam.frames.filter(frame => !frame.archived)];
-}
-function fitCanvas(c) {
-  const dpr = Math.min(2, devicePixelRatio || 1), r = c.getBoundingClientRect();
-  c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
-  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return {ctx, w: r.width, h: r.height};
-}
-function boxIn(aspect, x, y, w, h) { let H = h, W = H * aspect; if (W > w) { W = w; H = W / aspect; } return {ox: x + (w - W) / 2, oy: y + (h - H) / 2, W, H}; }
-function drawEl(ctx, e, b, alpha, rs) {
-  if (alpha <= .01) return;
-  ctx.globalAlpha = Math.min(1, alpha);
-  const X = v => b.ox + v * b.W, Y = v => b.oy + v * b.H, col = e.ink || COL[e.c] || COL.on;
-  if (e.t === 'dot') {
-    const r = Math.max(rs < .75 ? .9 : 1.4, e.r * b.H * (rs || 1)), x = X(e.x), y = Y(e.y);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 3);
-    g.addColorStop(0, col); g.addColorStop(.35, col); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = e.ink || '#fff'; ctx.beginPath(); ctx.arc(x, y, r * .5, 0, 6.2832); ctx.fill();
-  } else if (e.t === 'circle') {
-    ctx.strokeStyle = col; ctx.lineWidth = e.c === 'hot' ? 1.45 : 1.1;
-    ctx.beginPath(); ctx.arc(X(e.x),Y(e.y),e.r*b.H,0,2*Math.PI); ctx.stroke();
-  } else if (e.t === 'seg') {
-    ctx.strokeStyle = col; ctx.lineWidth = e.c === 'hot' ? 1.5 : .9;
-    ctx.beginPath(); ctx.moveTo(X(e.x1), Y(e.y1)); ctx.lineTo(X(e.x2), Y(e.y2)); ctx.stroke();
-  } else if (e.t === 'arc') {
-    const x1 = X(e.x1), x2 = X(e.x2);
-    ctx.strokeStyle = col; ctx.lineWidth = e.c === 'hot' ? 2.2 : .9;
-    ctx.beginPath(); ctx.ellipse((x1 + x2) / 2, Y(e.y), Math.max(.5, Math.abs(x2 - x1) / 2), Math.max(1, e.h * b.H), 0, Math.PI, 6.2832); ctx.stroke();
-  } else if (e.t === 'cell') {
-    ctx.fillStyle = e.c === 'off' ? 'rgba(180,200,240,.13)' : col;
-    ctx.fillRect(X(e.x), Y(e.y), e.w * b.W, e.h * b.H);
-  } else if (e.t === 'poly' && e.pts) {
-    ctx.strokeStyle = COL[e.stroke] || COL.a; ctx.lineWidth = 1.3; ctx.beginPath();
-    e.pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-}
 function lerpEl(a, b, t) { const o = {...b}; for (const k of NUMK[b.t] || []) if (k in a) o[k] = a[k] + (b[k] - a[k]) * t; return o; }
 const keyedFrames = new WeakMap();
 function keyedElements(frame) {
@@ -115,7 +69,7 @@ function drawPlayback(ctx, seq, p, b, alpha, rs, now) {
     } else drawEl(ctx,shape,b,a ? alpha : alpha*t,rs);
   }
 }
-function player(seq, {traceVerified=false} = {}) {
+function player(seq, {traceVerified=false,openingFrame=false,startTime=atlasPlaybackStart} = {}) {
   const indices = seq.map((_,index) => index);
   const archive = indices.filter(i => seq[i].archived);
   const recorded = indices.filter(i => seq[i].recorded);
@@ -128,7 +82,7 @@ function player(seq, {traceVerified=false} = {}) {
   });
   const atlas = archive.length ? archive : current.length ? current : recorded.length ? recorded : [0];
   let group = atlas, matchingFrames, fixed = null;
-  let start = atlasPlaybackStart;
+  let start = startTime;
   function useGroup(indices) {
     group = indices;
     const drawings = group.map(i => JSON.stringify(seq[i].els));
@@ -154,7 +108,7 @@ function player(seq, {traceVerified=false} = {}) {
     pin(i) { fixed = i; },
     at(now) {
       if (fixed !== null || reduced) {
-        const i = fixed ?? (seq[group[0]].official ? group[0] : group[group.length-1]);
+        const i = fixed ?? (seq[group[0]].official || openingFrame ? group[0] : group[group.length-1]);
         return {i,next:i,t:0,shown:i,trace:1};
       }
       const {beat, transition} = playbackTiming(now, start);
@@ -172,14 +126,11 @@ const STAGE_NAME = s => ({G: 'Randomized greedy', L: 'Local search', S: 'Structu
 /* ---------------- 1. living sky ---------------- */
 const sky = $('sky'), skyEl = document.querySelector('.sky');
 let S = fitCanvas(sky);
-const BG = Array.from({length: 420}, () => ({x: Math.random(), y: Math.pow(Math.random(), 1.3), r: Math.random() * 1.1 + .25, tw: Math.random() * 6.28}));
 // Original hero selection, followed by other available public constructions and the rest of the atlas.
-const featuredIds = ['PK06', 'R22', 'SP06', 'GO04', 'PK15', 'R52', 'DG13', 'SP02', 'EG08', 'R11', 'AN01',
-  'DS13', 'DG03', 'R62', 'R49', 'AC04'];
 function tourOrder(ids) {
   const eligible = new Set(ids);
-  const featured = featuredIds.filter(id => eligible.has(id) && F[id]);
-  const active = pilot.config_feed?.family_id;
+  const featured = featuredIds.filter(id => eligible.has(id) && (F[id] || window.atlasOpening?.scenes[id]));
+  const active = window.atlasOpening ? null : pilot.config_feed?.family_id;
   return [...new Set([...(eligible.has(active) ? [active] : []), ...featured, ...ids.filter(id => F[id]), ...ids])];
 }
 function openForSubmission(it) {
@@ -198,46 +149,15 @@ function animationStatus(it) {
 let tour = tourOrder(items.map(it => it.id));
 let skyOpener = null, skyScroll = null;
 // Reserve the measured introduction and the space for each caption before placing drawings.
-function skySlots(width, height, count) {
-  const hero = $('hero');
-  const introBottom = hero.offsetTop + hero.offsetHeight;
-  const bottom = height - 48;
-  function row(left, right, top, end, number) {
-    const step = (right - left) / number;
-    const room = Math.max(1, end - top - 48);
-    return Array.from({length:number}, (_,i) => ({
-      x:left + i * step + 10, y:top + 4, w:step - 20, h:room
-    }));
-  }
-  if (width <= 980) {
-    const top = introBottom + 16;
-    if (count <= 2) return row(10,width-10,top,bottom,count || 1);
-    const columns = width >= 680 ? 3 : 2;
-    const rows = Math.ceil(Math.min(count,6)/columns);
-    const band = (bottom-top)/rows;
-    return Array.from({length:rows},(_,i)=>row(10,width-10,top+i*band,top+(i+1)*band,
-      Math.min(columns,count-i*columns))).flat();
-  }
-  const left = hero.offsetLeft + hero.offsetWidth + 20;
-  const top = Math.max(76, height * .10);
-  const lower = Math.max(introBottom + 20, height * .67);
-  const middle = (top + lower) / 2;
-  if (count <= 2) return [...row(left,width-16,top,middle,1), ...row(left,width-16,middle,lower,1)];
-  const columns = width-left >= 590 ? 3 : 2;
-  const slots = [...row(left,width-16,top,middle,columns), ...row(left,width-16,middle,lower,columns),
-    ...row(16,width-16,lower,bottom,4)];
-  if (columns === 3 && lower-introBottom >= 190) {
-    slots.push(...row(hero.offsetLeft,left-40,introBottom+28,lower-8,1));
-  }
-  return slots;
-}
 function skyFamily(id) {
-  return F[id] || {aspect:1, n:null, direction:byId.get(id).direction,
+  return (pilot.loadingScores && window.atlasOpening?.scenes[id]) || F[id] || {aspect:1, n:null, direction:byId.get(id).direction,
     objective:{zh:'Public example'},note:{zh:'The dotted line marks the position of this topic in the map, and public tectonic animation to be completed.'},
     frames:[{stage:'Unconstructed',value:'—',ghostId:id,els:[]}]};
 }
+let skyLayoutVersion = 0;
 const stars = new Map();   // id -> {seq, play, slot box, intro sources}
 function layout() {
+  skyLayoutVersion++;
   S = fitCanvas(sky);
   const sl = skySlots(S.w, S.h, tour.length);
   const visible = tour.slice(0, sl.length);
@@ -248,19 +168,20 @@ function layout() {
     const prev = stars.get(id);
     const sameFamily = prev?.fam === fam;
     const seq = sameFamily ? prev.seq : order(fam);
-    const play = sameFamily ? prev.play : player(seq,{traceVerified:true});
+    const play = sameFamily ? prev.play : player(seq,{traceVerified:true,
+      openingFrame:Boolean(window.atlasOpening),startTime:prev && window.atlasOpening ? performance.now() : atlasPlaybackStart});
     const first = seq[play.first];
     const b = boxIn(first.aspect || fam.aspect, s.x, s.y, s.w, s.h);
     if (sameFamily) { prev.box = b; prev.slot = s; continue; }
-    const src = new Map(); for (const e of first.els) if (e.t === 'dot') src.set(e.k, {x: Math.random(), y: Math.random() * .9});
+    const src = new Map(); if (!window.atlasOpening) for (const e of first.els) if (e.t === 'dot') src.set(e.k, {x: Math.random(), y: Math.random() * .9});
     const dots = Math.max(1,...seq.map(frame=>frame.els.filter(e=>e.t==='dot').length));
-    const dotScale = Math.min(1,Math.sqrt(40/dots));
+    const dotScale = fam.dotScale ?? Math.min(1,Math.sqrt(40/dots));
     stars.set(id, {id, fam, seq, play, box:b, slot:s, src, dotScale, intro:skyIntroStart + index * SKY_STAGGER_MS,
-      drift:prev?.drift ?? Math.random() * 6.28});
+      drift:prev?.drift ?? hash(id)() * 6.28});
   }
 }
 layout();
-document.querySelector('.initial-packing')?.remove();
+window.atlasOpening?.stop();
 
 let focusDrawing = null;
 const zoom = {id: null, t: 0, target: 0, from: null, play: null, seq: null, fam: null};
@@ -278,11 +199,7 @@ function lerpBox(a, b, t) { return {ox: a.ox + (b.ox - a.ox) * t, oy: a.oy + (b.
 function drawSky(now) {
   const {ctx, w, h} = S;
   ctx.clearRect(0, 0, w, h);
-  for (const s of BG) {
-    const a = (.36 + .32 * Math.sin((reduced ? 0 : now) / 1100 + s.tw)) * (1 - s.y * .55);
-    ctx.fillStyle = `rgba(222,232,255,${a})`;
-    ctx.beginPath(); ctx.arc(s.x * w, s.y * h, s.r, 0, 6.2832); ctx.fill();
-  }
+  drawSkyBackground(ctx,w,h,reduced ? 0 : now);
   const zt = ease(zoom.t);
   for (const st of stars.values()) {
     if (zt === 1) break;
@@ -291,7 +208,7 @@ function drawSky(now) {
     const dy = reduced ? 0 : Math.sin(now / 2600 + st.drift) * 4;
     const b = {...st.box, oy: st.box.oy + dy};
     const lit = hover === st.id;
-    const intro = reduced ? 1 : Math.min(1, Math.max(0, (now - st.intro) / SKY_INTRO_MS));
+    const intro = reduced || window.atlasOpening ? 1 : Math.min(1, Math.max(0, (now - st.intro) / SKY_INTRO_MS));
     if (intro < 1 && !st.seq[st.play.first].ghostId) {
       const t = ease(intro), la = Math.max(0, (intro - .65) / .35);
       for (const e of st.seq[st.play.first].els) {
@@ -337,7 +254,7 @@ function drawSky(now) {
   }
 }
 
-let last = performance.now();
+let last = performance.now(), lastPaint = -Infinity, lastStill;
 function tick(now) {
   const dt = Math.max(0, Math.min(64, now - last)); last = now;
   if (zoom.t !== zoom.target) {
@@ -345,7 +262,14 @@ function tick(now) {
     zoom.t = zoom.target > zoom.t ? Math.min(zoom.target, zoom.t + step) : Math.max(zoom.target, zoom.t - step);
     if (zoom.t === 0 && zoom.target === 0) zoom.id = null;
   }
-  if (skyVisible && !modalOpen) drawSky(now);
+  if (skyVisible && !modalOpen) {
+    const still = reduced ? [skyLayoutVersion,hover,zoom.id,zoom.t,zoom.play?.pinned].join('|') : null;
+    if (reduced ? still !== lastStill : now-lastPaint >= 1000/30) {
+      drawSky(now);
+      lastPaint = now;
+      lastStill = still;
+    }
+  }
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
@@ -768,7 +692,7 @@ const AREA_INTRO = {
   "SQ": "Design sign or phase sequences with small autocorrelation sidelobes.",
   "SP": "Place points and lines in high-dimensional space to maximize separation or control coverage."
 };
-function bandLight(v) { if (v == null) return '#b9c3da'; if (v < 40) return '#ff9a8f'; if (v < 50) return '#ffb27f'; if (v === 50) return '#f3c96b'; if (v <= 65) return '#7fe0e6'; return '#a9c6ff'; }
+
 const state = {scope:'all', q:'', area:'', selected:items[0]?.id, table:false, more:new Set()};
 const scopes = [['all','All'], ['open','Open for submissions'], ['available','Verified constructions available'], ['waiting','Awaiting visualization']];
 function acceptsScope(it, scope) {
@@ -815,7 +739,7 @@ function proofLabel(it) {
   const labels = {some_sizes:'Optimal at some sizes',full_window:'Optimal throughout the tested range'};
   return labels[it.row.proven_optimality] || '';
 }
-function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
+
 const ghostCache = new Map();
 function ghostPts(id) {
   if (!ghostCache.has(id)) { const r = hash(id), n = 5 + Math.floor(r() * 5), pts = []; for (let i = 0; i < n; i++) pts.push([.16 + r() * .68, .18 + r() * .64, .75 + .25 * r()]); ghostCache.set(id, pts); }
@@ -1104,7 +1028,7 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
     notice.textContent = message;
   }
   if (pilot.loadingScores) {
-    showLoadStatus('Browse the atlas while verified scores load.');
+    if (!window.atlasOpening) showLoadStatus('Browse the atlas while verified scores load.');
     if (document.body.dataset.official) {
       atlasJSON(document.body.dataset.official).then(checkOfficialFeed).then(official_feed=>{
         if (pilot.loadingScores) pilot.official_feed = official_feed;
@@ -1112,21 +1036,28 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
       }).catch(error=>console.warn('Historical examples unavailable',error));
     }
   }
+  let needsGeometryIndex = false;
   const refresh = async () => {
     if (checking || document.hidden) return;
     checking = true;
     try {
       if (configRoute) {
-        if (scoreIndex && pilot.config_feed) {
+        if (scoreIndex && pilot.config_feed && !needsGeometryIndex) {
           const version = await atlasJSON(new URL('revision.json', new URL(scoreIndex, document.baseURI)));
           if (version.revision === pilot.config_feed.revision) return;
         }
-        const update=configAtlasFeeds(await atlasJSON(configRoute),pilot.config_feed?.family_id,Boolean(scoreIndex));
+        const early = window.atlasScoreRequest;
+        delete window.atlasScoreRequest;
+        const initial = scoreIndex && early && await early;
+        const raw = initial || await atlasJSON(configRoute);
+        const update=configAtlasFeeds(raw,pilot.config_feed?.family_id,Boolean(scoreIndex));
         const {config_feed}=update;
-        if (pilot.config_feed?.revision !== config_feed.revision) {
+        if (needsGeometryIndex || pilot.config_feed?.revision !== config_feed.revision) {
           const configId=pilot.config_feed?.configurations[configBoardIndex]?.id;
           configBoardIndex=Math.max(0,config_feed.configurations.findIndex(cfg=>cfg.id===configId));
           applyAtlasRevision({...update,loadingScores:false});
+          needsGeometryIndex = Boolean(initial);
+          if (needsGeometryIndex) setTimeout(refresh, 0);
         }
       } else {
         const official_feed=checkOfficialFeed(await atlasJSON(document.body.dataset.official));
@@ -1509,7 +1440,11 @@ const literatureNotes = new Map([
     'Sol’s 176 permutations reach the published bound of 176. The score uses the frozen Base of 120. Whether the two constructions are identical is unknown.']
 ]);
 
-function configLiteratureNote(cfg) {
+function configLiteratureNote(cfg) {if(cfg.literature_check){
+          const note=cfg.literature_check;
+          const links=note.urls.map(url=>publicBoardLink(url,new URL(url).hostname)).join(' · ');
+          return '<details class="study-formula" id="card-literature"><summary>Literature check</summary><p>'+esc(note.text)+'</p><p>'+links+'</p></details>';
+        }
   const record=cfg.submissions.find(row=>row.status==='verified' && literatureNotes.has(row.id));
   if (!record) return '';
   const table=publicBoardLink('https://arxiv.org/html/2612.06826v1#S6','Bereg et al., Table 1');

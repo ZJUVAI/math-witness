@@ -88,7 +88,7 @@ function adaptConfigPilot(raw, indexed = false) {
       return {
         geometry:indexed ? cfg.geometry_sha256 : undefined,
         id:cfg.config_id, n:cfg.n, direction:cfg.direction || family.direction,
-        witness_view:family.witness_view,
+        witness_view:family.witness_view, literature_check:baseline.literature_check,
         title:cfg.title, constraints:cfg.constraints || family.constraints,
         json_spec:cfg.json_spec || family.json_spec || (family.family_id === 'PK06' ?
           'R It’s the outer circle radius; centers By Radius 1 Present n Give in turn [x,y].Value Use JSON Integer or fraction string (e.g., "17/4").The outer circle is centered on the original, and there’s no overlap between the discs.' : family.family_id==='R52' ? 'signs Give n One ±1 Integer number, where it happens floor(n/3) One +1.Quantification of squares based on the number of non-zero cycle differentials, as small as possible.' : ''),

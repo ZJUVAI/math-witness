@@ -101,10 +101,17 @@ async function loadAtlasSnapshot() {
     return snapshot;
   }
   let snapshot;
-  try {
-    snapshot = await atlasJSON(document.body.dataset.snapshot);
-  } catch {
-    snapshot = await atlasJSON(document.body.dataset.snapshot);
+  if (window.atlasCatalog) {
+    snapshot = window.atlasCatalog;
+    delete window.atlasCatalog;
+    for (const row of snapshot.agent_options || []) {
+      row.instruction = row.instruction_lines.map(index => snapshot.agent_lines[index]).join('');
+      delete row.instruction_lines;
+    }
+    delete snapshot.agent_lines;
+  } else {
+    try { snapshot = await atlasJSON(document.body.dataset.snapshot); }
+    catch { snapshot = await atlasJSON(document.body.dataset.snapshot); }
   }
   if (document.body.dataset.configPilot && snapshot.data_kind !== 'ui_fixture') {
     snapshot.loadingScores = true;
@@ -178,7 +185,9 @@ function publicAtlas(pilot, scoreInk) {
     if (!areas.has(row.area)) areas.set(row.area,{key:row.area,zh:areaZh,en:row.area_en||row.area,count:0});
     areas.get(row.area).count++;
     const official = entry ? {...entry,score:entry.model?.score ?? null} : null;
-    const construction = config ? configPilotScene(row,config.configurations[0]) : mergePublicScenes(row,family,official);
+    const first = config?.configurations[0];
+    const construction = first && !first.geometry ? configPilotScene(row,first) :
+      (first && window.atlasOpening?.scenes[id]) || mergePublicScenes(row,family,official);
     if (construction) {
       for (const frame of construction.frames) {
         // Archived elements are shared with the historical reference. Keep its geometry immutable.

@@ -1,3 +1,139 @@
+/* Mathematical projections of the verified extension witnesses. Each displayed subset has a caption. */
+function extensionScene(id,n,w,{dot,seg,cell,pos,fitPoints},view,source) {
+  const result=(kind,note,aspect=1)=>({kind,note,aspect});
+  const frame=(x,y,width,height,color,key)=>cell(.06+.88*x,.06+.88*y,.88*width,.88*height,color,key);
+  const tone=v=>['off','on','hot','a'][v%4];
+  const bitRows=(rows,width,alphabet=2)=>{
+    const h=Math.min(rows.length,32), cols=Math.min(width,48);
+    for(let i=0;i<h;i++) for(let j=0;j<cols;j++){
+      const r=rows[i],v=typeof r==='number' ? Math.floor(r/2**(width-1-j))%2 : Number(r[j]);
+      frame(j/cols,i/h,.93/cols,.93/h,tone(v),'b'+i+'_'+j);
+    }
+    return result('codeword_matrix','First '+h+' of '+rows.length+' submitted words, showing '+cols+' coordinates. '+(alphabet===2?'Dark cells are 0 and blue cells are 1.':'The three cell colors represent 0, 1 and 2.'),1.6);
+  };
+  if(id==='AX11'){
+    const signs=w.signs||[...w.hex.slice(0,64)].flatMap(v=>[8,4,2,1].map(mask=>(parseInt(v,16)&mask)?1:-1));
+    const size=Math.min(n,signs.length,256);
+    for(let i=0;i<size;i++)frame(i%32/32,Math.floor(i/32)/8,.93/32,.9/8,signs[i]===1?'on':'off','s'+i);
+    return result('littlewood_coefficients','First '+size+' polynomial coefficients in increasing exponent order. Blue marks +1 and dark marks −1.',2);
+  }
+  if(id==='CD08'){
+    const words=w.codewords||view?.samples?.[n]?.[source];
+    if(!words?.length)return;
+    const scene=bitRows(words,n);
+    scene.note='First '+Math.min(words.length,32)+' of '+(w.count||words.length)+' submitted balanced binary words. Blue marks 1.';
+    return scene;
+  }
+  if(['CD01','CD02','CD04','CT14'].includes(id)&&w.codewords) return bitRows(w.codewords,n,id==='CT14'?3:2);
+  if(id==='CD07'&&w.left&&w.right){
+    const a=w.left.slice(0,16),b=w.right.slice(0,16);
+    const scene=bitRows([...a,...b],n);
+    scene.note='Rows 1–'+a.length+' show left-family masks. The next '+b.length+' rows show right-family masks. Blue cells mark membership.';
+    return scene;
+  }
+  if(['CD03','CD05','CD06'].includes(id)){
+    const rows=w.permutations||w.square;
+    if(!rows?.length)return;
+    const h=Math.min(24,rows.length),cols=Math.min(48,rows[0].length);
+    for(let i=0;i<h;i++)for(let j=0;j<cols;j++){
+      const y=(i+.9-.78*rows[i][j]/(n-1))/h;
+      dot(.06+.88*(j+.5)/cols,.06+.88*y,'on',Math.min(.008,.21/h),'r'+i+'_'+j);
+    }
+    return result('symbol_rows','Each band is one submitted row. Dot height within a band gives its symbol. Showing '+h+' of '+rows.length+' rows and '+cols+' columns.',1.7);
+  }
+  if(id==='GO02'){
+    const vertices=w.vertices.slice(0,40);
+    const scene=bitRows(vertices,n);
+    scene.note='First '+vertices.length+' vertices of the submitted path, in order. One bit changes between consecutive rows.';
+    return scene;
+  }
+  if(id==='EG21'||id==='GX13'){
+    const cols=64,h=n;
+    for(let v=0;v<cols;v++)for(let i=0;i<h;i++){
+      let on;
+      if(id==='EG21'){
+        const base=v & ~(1<<i), word=w.edge_masks[i],offset=word.length-1-(base>>2);
+        on=offset>=0 && Boolean(parseInt(word[offset],16)&(1<<(base%4)));
+      }else on=Boolean(w.incident_masks[v]&(1<<i));
+      frame(v/cols,i/h,.9/cols,.9/h,on?'on':'off','edge'+v+'_'+i);
+    }
+    return result('cube_incidence','Columns show cube vertices 0–63. A blue cell in row i marks a selected edge in coordinate i incident to that vertex.',2);
+  }
+  if(id==='R61'&&w.queen_cells){
+    const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+    for(let i=0;i<=cols;i++)seg([.06+.88*i/cols,.06],[.06+.88*i/cols,.94],'line','col'+i);
+    for(let i=0;i<=rows;i++)seg([.06,.06+.88*i/rows],[.94,.06+.88*i/rows],'line','row'+i);
+    for(let k of w.queen_cells)dot(.06+.88*(k%cols+.5)/cols,.06+.88*(Math.floor(k/cols)+.5)/rows,'hot',.32/cols,'q'+k);
+    return result('board','Highlighted cells contain submitted queens.');
+  }
+  if(id==='NT03'){
+    const values=[1n];for(const [a,b] of w.parents)values.push(values[a]+values[b]);
+    for(let i=1;i<values.length;i++){
+      const pt=j=>[pos(j,values.length),.93-.86*(values[j].toString(2).length-1)/n];
+      seg(pt(i-1),pt(i),'line','chain'+i);
+    }
+    return result('addition_chain','Horizontal position is the addition index. Height gives the base-two exponent of the largest power of two at or below each chain value.',2.2);
+  }
+  if(id==='NX08'){
+    const side=Math.max(...w.origins.map(([x,y],i)=>Math.max(x,y)+i+1));
+    w.origins.forEach(([x,y],i)=>frame(x/side,1-(y+i+1)/side,(i+1)/side,(i+1)/side,tone(i+1),'square'+i));
+    return result('square_packing','Submitted integer squares are drawn at their actual sizes and lower-left coordinates within the enclosing square.');
+  }
+  if(id==='GX08'&&w.schedules){
+    const schedule=w.schedules[0], points=Array.from({length:n},(_,i)=>[.5+.42*Math.cos(2*Math.PI*i/n),.5+.42*Math.sin(2*Math.PI*i/n)]);
+    schedule.forEach((calls,t)=>calls.forEach(([a,b],j)=>seg(points[a],points[b],tone(t+1),'call'+t+'_'+j)));
+    points.forEach((v,i)=>dot(...v,i===0?'hot':'on',.008,'v'+i));
+    return result('broadcast_tree','Calls in the submitted schedule from vertex 0. Edge colors cycle by round.');
+  }
+  if(id==='GX07'&&w.backward_edges){
+    const set=new Set(w.backward_edges.map(e=>e[0]+','+e[1]));
+    for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(a!==b){
+      const back=set.has(Math.min(a,b)+','+Math.max(a,b));
+      frame(b/n,a/n,.91/n,.91/n,((a<b)!==back)?'on':'off','arc'+a+'_'+b);
+    }
+    return result('tournament','Blue in row i and column j means that i defeats j.');
+  }
+  if(id==='GX12'&&w.colors){
+    let k=0;const h=Math.min(n,42);
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++,k++)if(i<h&&j<h)for(const [a,b] of [[i,j],[j,i]])frame(b/h,a/h,.9/h,.9/h,tone(w.colors[k]),'c'+a+'_'+b);
+    return result('edge_colors','Submitted edge colors on the first '+h+' vertices. The palette repeats every four labels.');
+  }
+  if(id==='NX11'&&w.residues){
+    const ps=[];for(let p=2;ps.length<n;p++)if(ps.every(d=>p%d))ps.push(p);
+    const cols=Math.min(96,w.length),h=Math.min(24,n);
+    for(let j=0;j<cols;j++)for(let i=0;i<h;i++)if((j+1)%ps[i]===w.residues[i])frame(j/cols,i/h,.95/cols,.95/h,'on','hit'+i+'_'+j);
+    return result('sieve','Coverage of positions 1–'+cols+' by the first '+h+' selected prime residue classes. A dot marks a position covered by its row.',2);
+  }
+  if(id==='SQ06'){
+    let bits=typeof w.word==='string'?w.word.slice(0,256):'';
+    if(!bits&&typeof w.word_b64==='string'){
+      const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      bits=[...w.word_b64.slice(0,44)].filter(c=>c!=='=').map(c=>alphabet.indexOf(c).toString(2).padStart(6,'0')).join('').slice(0,Math.min(w.length,256));
+    }
+    if(!bits&&w.hex)bits=[...w.hex.slice(0,64)].map(v=>parseInt(v,16).toString(2).padStart(4,'0')).join('').slice(0,Math.min(w.length||256,256));
+    if(!bits)return;
+    for(let j=0;j<bits.length;j++)frame((j%32)/32,Math.floor(j/32)/8,.93/32,.9/8,tone(Number(bits[j])),'s'+j);
+    return result('cyclic_word','First '+bits.length+' bits in cyclic sequence order, read left to right and top to bottom.',2);
+  }
+  if(id==='FG04'){
+    const bins=32,occupied=new Set();
+    const edits=new Map((w.overrides||[]).map(([index,u,v])=>[index,[u,v]]));
+    for(let a=0;a<n;a++)for(let b=0;b<n;b++){
+      const k=a*n+b;
+      const [u,v]=w.bases?w.bases[k]:edits.get(k)||[w.u_by_a[a],w.v_by_b[b]];
+      occupied.add(Math.floor(u*bins/n)+bins*Math.floor(v*bins/n));
+    }
+    for(const k of occupied)frame((k%bins)/bins,Math.floor(k/bins)/bins,1/bins,1/bins,'on','bin'+k);
+    return result('kakeya_slice','Cross-section at x = 0 of the lines with direction (1,a,b). Each blue bin contains at least one submitted basepoint; the full score counts the complete three-dimensional union.');
+  }
+  if(id==='PK21'&&Array.isArray(w.points)){
+    const a=fitPoints(w.points.map(p=>p.map(Number)));
+    if(!a.every(p=>p.every(Number.isFinite)))return;
+    a.forEach((p,i)=>seg(p,a[(i+1)%a.length],'on','side'+i));
+    return result('polygon','Consecutive vertices of the submitted polygon, drawn with equal axis scales.');
+  }
+}
+
 /* Turn a verified public return value into Round 19 canvas primitives.
    The drawing describes one terminal object. Scores and objective values come from the feed. */
 function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
@@ -311,7 +447,9 @@ function officialConstruction(id, practice, direction, view, sharedRadius = 0) {
   // These IDs name published mathematical encodings, never example constructions.
   try {
     // An explicit family contract selects the shared view. Historical families keep their specialized drawings.
-    switch (view == null ? id : null) {
+    const custom=extensionScene(id,n,witness,{dot,seg,cell,pos,fitPoints},view,practice.source);
+    if(custom){drawingKind=custom.kind;note=custom.note;aspect=custom.aspect;showWitness=true;}
+    else switch (view == null ? id : null) {
       case 'AC04': case 'AC06': case 'AC11': case 'AC12': case 'AC13': case 'AC14':
       case 'R01': case 'R06': case 'R45': case 'R46': case 'AN02': {
         const xs=list('elements');
