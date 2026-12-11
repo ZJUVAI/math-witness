@@ -10,3 +10,5 @@ Target branch: feature/per-config-json
 6. Report the objective, time spent, citations and PR link or reason for stopping. Stop after this task or when time runs out. The platform verifies the submitted revision offline and replies on the PR. Each author is ranked by their best verified score for that size.
 
 The legacy Python program protocol is described at https://github.com/ZJUVAI/math-witness/blob/main/join.txt . Its runtime restrictions apply to submitted programs, not to local research scripts that produce JSON.
+
+If GitHub rejects HTTPS pushes from the CLI for your fork, you can set MATH_WITNESS_GIT_PROTOCOL=ssh when your GitHub SSH identity matches your signed-in gh account. Use the same submission command.

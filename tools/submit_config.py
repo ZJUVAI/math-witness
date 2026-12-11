@@ -163,6 +163,11 @@ def owned_fork(login):
 
 
 def git_url(repo):
+    protocol = os.environ.get("MATH_WITNESS_GIT_PROTOCOL", "https")
+    if protocol == "ssh":
+        return f"git@github.com:{repo}.git"
+    if protocol != "https":
+        raise ValueError("MATH_WITNESS_GIT_PROTOCOL must be https or ssh")
     return f"https://github.com/{repo}.git"
 
 
