@@ -326,6 +326,7 @@ let focusStageShown = -1, focusPlayButton = null;
 function zoomTo(id) {
   const it = byId.get(id);
   if (!it) return;
+  skyEl.dispatchEvent(new Event('atlas-tour'));
   const fam = skyFamily(id);
   if (!zoom.target) {
     skyOpener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
@@ -1036,13 +1037,28 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
       }).catch(error=>console.warn('Historical examples unavailable',error));
     }
   }
+  // Score tables and individual cards work directly from the compact index.
+  // Only the gallery and guided tour need the whole set of previews.
   let needsGeometryIndex = false;
+  let browsingGallery = false;
+  const requestPreviews = () => {
+    browsingGallery = true;
+    if (needsGeometryIndex) refresh();
+  };
+  const galleryObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      galleryObserver.disconnect();
+      requestPreviews();
+    }
+  }, {rootMargin:'500px'});
+  galleryObserver.observe($('regions'));
+  skyEl.addEventListener('atlas-tour',requestPreviews,{once:true});
   const refresh = async () => {
     if (checking || document.hidden) return;
     checking = true;
     try {
       if (configRoute) {
-        if (scoreIndex && pilot.config_feed && !needsGeometryIndex) {
+        if (scoreIndex && pilot.config_feed && !(needsGeometryIndex && browsingGallery)) {
           const version = await atlasJSON(new URL('revision.json', new URL(scoreIndex, document.baseURI)));
           if (version.revision === pilot.config_feed.revision) return;
         }
@@ -1057,7 +1073,7 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
           configBoardIndex=Math.max(0,config_feed.configurations.findIndex(cfg=>cfg.id===configId));
           applyAtlasRevision({...update,loadingScores:false});
           needsGeometryIndex = Boolean(initial);
-          if (needsGeometryIndex) setTimeout(refresh, 0);
+          if (needsGeometryIndex && browsingGallery) setTimeout(refresh, 0);
         }
       } else {
         const official_feed=checkOfficialFeed(await atlasJSON(document.body.dataset.official));
@@ -1234,7 +1250,10 @@ function renderConfigCurve() {
 
 function configPilotCopy() {
   const hero = document.querySelector('.hero .lede');
-  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + items.filter(openForSubmission).length + ' families are open for submissions.';
+  const open = items.filter(openForSubmission);
+  const sizes = open.reduce((total, item) => total + item.config.configurations.length, 0);
+  const label = open.length === items.length ? 'All ' + sizes + ' configurations' : open.length + ' families';
+  hero.innerHTML = 'Explore <b id="n-fam">…</b> problem families across <b id="n-areas">…</b> fields. ' + label + ' are open for submissions.';
   document.querySelector('.about-lead p').textContent='For each size, the evaluator verifies a concrete construction and measures its objective. A Base may come from a published construction, a cross-size transfer or an internal search.';
   document.querySelector('.steps').innerHTML=[
     ['Choose a size','Open a problem and select one of its five public configurations.'],

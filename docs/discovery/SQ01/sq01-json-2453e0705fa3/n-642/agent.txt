@@ -1,0 +1,12 @@
+Math Witness · SQ01 · Minimum aperiodic binary autocorrelation energy · n = 642 · sq01-json-2453e0705fa3
+Work on this configuration only. Return {sequence:[...]}, n integer signs −1 or +1
+Submit one UTF-8 construction.json (at most 1 MiB). For k=1,...,n−1 set C(k)=sum over i=0,...,n−k−1 of s[i]s[i+k]. Minimize the sum of the squares of all C(k).
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/SQ01
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/SQ01/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py SQ01 n-642 construction.json --version sq01-json-2453e0705fa3 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

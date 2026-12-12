@@ -604,3 +604,20 @@ details.spec pre{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 var(
   .m-body.study-body { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px }
   .study-body .cfg-aside { padding:0; border:0 }
 }
+
+#authors .lb-head > label, #author-family { min-width:0; max-width:100% }
+.mobile-nav { display:none }
+@media (max-width: 760px) {
+  .nav > .nav-links { display:none }
+  .brand { white-space:nowrap }
+  .mobile-nav { display:block; position:relative }
+  .mobile-nav summary { padding:10px 4px; cursor:pointer; font-size:15px; list-style:none }
+  .mobile-nav summary::-webkit-details-marker { display:none }
+  .mobile-nav summary::after { content:" ▾"; color:var(--gold) }
+  .mobile-nav[open] summary::after { content:" ▴" }
+  .mobile-nav nav { position:absolute; right:0; top:100%; display:grid; width:min(255px,88vw);
+    padding:6px; background:#132b5b; border:1px solid #516995; border-radius:12px; box-shadow:0 12px 34px #07163166 }
+  .mobile-nav a { padding:12px; color:var(--star); text-decoration:none; border-radius:6px }
+  .mobile-nav a:focus-visible, .mobile-nav a:hover { background:#25467d }
+  #author-family { width:100%; display:block; margin-top:6px; text-overflow:ellipsis }
+}

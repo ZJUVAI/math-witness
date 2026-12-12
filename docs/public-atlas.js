@@ -104,11 +104,22 @@ async function loadAtlasSnapshot() {
   if (window.atlasCatalog) {
     snapshot = window.atlasCatalog;
     delete window.atlasCatalog;
-    for (const row of snapshot.agent_options || []) {
-      row.instruction = row.instruction_lines.map(index => snapshot.agent_lines[index]).join('');
-      delete row.instruction_lines;
+    if (snapshot.agent_profiles) {
+      snapshot.agent_options = snapshot.agent_options.map(([family_id,config_id,n]) => {
+        const row = {...snapshot.agent_profiles[family_id],family_id,config_id,n};
+        row.brief = [family_id,row.version,config_id,'agent.txt'].join('/');
+        row.instruction = snapshot.agent_template.replace(/\{(\w+)\}/g, (_,field) => row[field]);
+        return row;
+      });
+      delete snapshot.agent_profiles;
+      delete snapshot.agent_template;
+    } else if (snapshot.agent_lines) {
+      for (const row of snapshot.agent_options) {
+        row.instruction = row.instruction_lines.map(index => snapshot.agent_lines[index]).join('');
+        delete row.instruction_lines;
+      }
+      delete snapshot.agent_lines;
     }
-    delete snapshot.agent_lines;
   } else {
     try { snapshot = await atlasJSON(document.body.dataset.snapshot); }
     catch { snapshot = await atlasJSON(document.body.dataset.snapshot); }

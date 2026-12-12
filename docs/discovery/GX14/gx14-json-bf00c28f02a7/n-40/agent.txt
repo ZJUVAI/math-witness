@@ -1,0 +1,12 @@
+Math Witness · GX14 · Largest edge bisection width of a cubic graph · n = 40 · gx14-json-bf00c28f02a7
+Work on this configuration only. Construct a connected simple cubic graph on n vertices maximizing the minimum number of crossing edges over every partition into two equally large vertex sets
+Submit one UTF-8 construction.json (at most 1 MiB). Give the graph edge list. The verifier minimizes the cut exactly over all bisections.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/GX14
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/GX14/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py GX14 n-40 construction.json --version gx14-json-bf00c28f02a7 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

@@ -1,0 +1,12 @@
+Math Witness · NX11 · Consecutive cover by prime residue classes · n = 124 · nx11-json-1779ff0891b1
+Work on this configuration only. Choose one residue for each of the first n primes in increasing order. Maximize L such that each integer 1 through L lies in a chosen class. The first uncovered position must be L+1. Witness JSON: {"residues":[...],"length":L}. L is positive and at most 10^6. Each residue is reduced modulo its corresponding prime.
+Submit one UTF-8 construction.json (at most 1 MiB). {"residues":[...],"length":L}
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/NX11
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/NX11/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py NX11 n-124 construction.json --version nx11-json-1779ff0891b1 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

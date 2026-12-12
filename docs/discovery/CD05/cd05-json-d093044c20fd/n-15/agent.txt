@@ -1,0 +1,12 @@
+Math Witness · CD05 · Fixed-size permutation codes in Kendall distance · n = 15 · cd05-json-d093044c20fd
+Work on this configuration only. Return {permutations:[...]}, exactly 2n distinct permutations of the symbols 0 through n−1
+Submit one UTF-8 construction.json (at most 1 MiB). The distance between two rows counts unordered symbol pairs occurring in opposite relative orders. Maximize the minimum distance between two different rows.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/CD05
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/CD05/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py CD05 n-15 construction.json --version cd05-json-d093044c20fd --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.
