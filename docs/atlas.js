@@ -430,10 +430,19 @@ document.addEventListener('atlas-filter', event => {
 function renderAtlasStats() {
   $('n-fam').textContent = items.length;
   $('n-areas').textContent = D.areas.length;
-  const stats = pilot.loadingScores ? [] : pilot.config_feed ? [[items.filter(openForSubmission).length,'Families open for submissions'],[Object.keys(pilot.config_feeds || (pilot.config_feed ? {current:pilot.config_feed} : {})).length*5,'Public configurations']]
-    : [[items.filter(it => F[it.id]).length,'A question group has been publicly constructed'], [items.filter(openForSubmission).length,'Families accepting submissions']];
-  $('stats').innerHTML = [[items.length,'Problem families'], [D.areas.length,'Mathematical fields'], ...stats]
-    .map(([value, label]) => `<div><dt>${value}</dt><dd>${label}</dd></div>`).join('');
+  // Keep the release's four pre-rendered counts until verified scores arrive.
+  if (!pilot.loadingScores || !$('stats').childElementCount) {
+    const stats = [[items.length,'Problem families'], [D.areas.length,'Mathematical fields']];
+    if (pilot.config_feed) {
+      const sizes = items.reduce((sum, item) => sum + (item.config?.configurations.length ?? 0), 0);
+      stats.push([items.filter(openForSubmission).length,'Families open for submissions'], [sizes,'Public configurations']);
+    } else if (!pilot.loadingScores) {
+      stats.push([items.filter(it => F[it.id]).length,'Families with public constructions'],
+        [items.filter(openForSubmission).length,'Families accepting submissions']);
+    }
+    $('stats').innerHTML = stats.map(([value, label]) =>
+      `<div><dt>${value}</dt><dd>${label}</dd></div>`).join('');
+  }
   const trackLabels = {R:'Research candidates', A:'Algorithm benchmarks', C:'Replication controls', E:'Pause'};
   const trackColors = {R:'var(--strong)', A:'var(--over)', C:'var(--gold-d)', E:'var(--ink3)'};
   const tracks = Object.keys(trackLabels).map(key => ({key, count:items.filter(it=>it.row.track===key).length})).filter(t=>t.count);
@@ -1058,14 +1067,30 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
     checking = true;
     try {
       if (configRoute) {
-        if (scoreIndex && pilot.config_feed && !(needsGeometryIndex && browsingGallery)) {
-          const version = await atlasJSON(new URL('revision.json', new URL(scoreIndex, document.baseURI)));
-          if (version.revision === pilot.config_feed.revision) return;
-        }
         const early = window.atlasScoreRequest;
         delete window.atlasScoreRequest;
         const initial = scoreIndex && early && await early;
-        const raw = initial || await atlasJSON(configRoute);
+        let raw = initial;
+        if (!raw && scoreIndex) {
+          const version = await atlasJSON(new URL('revision.json', new URL(scoreIndex, document.baseURI)));
+          const revision = version.revision;
+          if (revision && pilot.config_feed?.revision === revision && !(needsGeometryIndex && browsingGallery)) return;
+          if (!/^[a-f0-9]{64}$/.test(revision)) throw Error('Invalid score revision');
+          const index = new URL(scoreIndex, document.baseURI);
+          index.searchParams.set('revision', revision);
+          raw = await atlasJSON(index);
+          if (raw.revision !== revision) throw Error('Score index and release are out of sync');
+        } else if (!raw) {
+          raw = await atlasJSON(configRoute);
+        }
+        // A cached index from a different release must never close live submission slots.
+        if (pilot.agent_options?.length) {
+          const open = Object.values(raw.families).filter(f => f.data_kind !== 'evaluation');
+          const slots = new Set(open.flatMap(f => f.configs.map(c => [f.family_id,f.version,c.config_id].join('/'))));
+          if (slots.size !== pilot.agent_options.length ||
+              pilot.agent_options.some(r => !slots.has([r.family_id,r.version,r.config_id].join('/'))))
+            throw Error('Scores and submission catalog belong to different releases');
+        }
         const update=configAtlasFeeds(raw,pilot.config_feed?.family_id,Boolean(scoreIndex));
         const {config_feed}=update;
         if (needsGeometryIndex || pilot.config_feed?.revision !== config_feed.revision) {

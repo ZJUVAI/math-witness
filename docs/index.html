@@ -4,18 +4,13 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23182748'/%3E%3Cpath d='M20 4L24 16L36 20L24 24L20 36L16 24L4 20L16 16Z' fill='%23f6ce62'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<script defer fetchpriority="high" src="./atlas-runtime-3822dc30e9c6.js?v=3822dc30e9c6"></script><title>Math Witness · Math Construction Benchmark</title>
+<script defer fetchpriority="high" src="./atlas-runtime-707dfb26639d.js?v=707dfb26639d"></script><title>Math Witness · Math Construction Benchmark</title>
 <script>async function openingScores(url,revision) {
-  async function read(path,cache) {
-    const response = await fetch(path,{cache});
-    if (!response.ok) throw Error('Could not read ' + path);
-    return response.json();
-  }
   try {
-    const [live,scores] = await Promise.all([
-      read('atlas-data/revision.json','no-cache'),read(url,'force-cache')
-    ]);
-    return live.revision === revision && scores.revision === revision ? scores : null;
+    const response = await fetch(url,{cache:'force-cache'});
+    if (!response.ok) return null;
+    const scores = await response.json();
+    return scores.revision === revision ? scores : null;
   } catch {
     return null;
   }
@@ -879,7 +874,7 @@ window.atlasOpening=paintOpening({"PK06":{"id":"PK06","dotScale":1,"title":"Cons
           <h2 class="sec-title">How the benchmark works</h2>
           <p>Construct a mathematical object and compare its verified objective with a published baseline. Each problem defines its own feasibility constraints and optimization direction.</p>
         </div>
-        <dl class="figures" id="stats"></dl>
+        <dl class="figures" id="stats"><div><dt>100</dt><dd>Problem families</dd></div><div><dt>13</dt><dd>Mathematical fields</dd></div><div><dt>100</dt><dd>Families open for submissions</dd></div><div><dt>500</dt><dd>Public configurations</dd></div></dl>
       </div>
       <div class="mix">
         <p class="mix-cap">Problem families</p>
