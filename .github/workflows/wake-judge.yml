@@ -6,6 +6,8 @@ on:
     branches: [feature/per-config-json]
     types: [opened, synchronize, reopened, ready_for_review]
     paths: ['submissions/**']
+  # Maintainers can test the App connection without publishing any scores.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -13,7 +15,8 @@ jobs:
   notify:
     if: >-
       github.repository == 'ZJUVAI/math-witness' &&
-      github.event.pull_request.draft == false &&
+      ((github.event_name == 'pull_request_target' && !github.event.pull_request.draft) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
       vars.MW_JUDGE_APP_ID != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -30,4 +33,5 @@ jobs:
       - name: Ask the trusted judge to scan open submissions
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: gh workflow run panel-poll.yml --repo ZJUVAI/math-witness-platform --ref main -f preview_only=false
+          PREVIEW_ONLY: ${{ github.event_name == 'workflow_dispatch' }}
+        run: gh workflow run panel-poll.yml --repo ZJUVAI/math-witness-platform --ref main -f "preview_only=$PREVIEW_ONLY"
