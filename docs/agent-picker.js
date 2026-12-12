@@ -48,8 +48,9 @@ const agentPicker = (() => {
   }
   function mount(snapshot) {
     pilot = snapshot;
+    options.clear();
     for (const row of pilot.agent_options || []) options.set(key(row.family_id,row.version,row.config_id),row);
-    if (!liveRows().length) return;
+    if (panel || !liveRows().length) return;
     const entry = document.querySelector('[data-agent-entry]');
     const trigger = entry.querySelector('[data-agent-preferences]');
     const homeStatus = entry.querySelector('[data-agent-status]');

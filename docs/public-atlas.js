@@ -192,9 +192,10 @@ function publicAtlas(pilot, scoreInk) {
     const configBest = config && configPilotStanding(config,'community')[0];
     const history = Boolean(configs && !config);
     const best = pilot.loadingScores ? null : configs ? config ? configBest?.total ?? null : null : family.author_leaderboard[0]?.score ?? null;
-    const areaZh = row.area_name || row.area;
-    if (!areas.has(row.area)) areas.set(row.area,{key:row.area,zh:areaZh,en:row.area_en||row.area,count:0});
-    areas.get(row.area).count++;
+    // Use the same field label as the static catalogue and the filter, even for older aliases.
+    if (!areas.has(row.area)) areas.set(row.area,{key:row.area,zh:row.area_name||row.area,en:row.area_en||row.area,count:0});
+    const area = areas.get(row.area);
+    area.count++;
     const official = entry ? {...entry,score:entry.model?.score ?? null} : null;
     const first = config?.configurations[0];
     const construction = first && !first.geometry ? configPilotScene(row,first) :
@@ -207,7 +208,7 @@ function publicAtlas(pilot, scoreInk) {
       frames[id] = construction;
     }
     return {id,zh:row.title_zh,en:row.title_en,briefZh:row.description,track:row.track,
-      area:row.area,areaZh,areaEn:row.area_en||row.area,direction:row.direction,score:best,official,row,family,config,history};
+      area:row.area,areaZh:area.zh,areaEn:area.en,direction:row.direction,score:best,official,row,family,config,history};
   });
   return {items,areas:[...areas.values()],frames};
 }

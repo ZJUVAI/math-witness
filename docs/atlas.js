@@ -10,13 +10,9 @@ motionPreference.addEventListener('change', event => { reduced = event.matches; 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const SKY_INTRO_MS = 1700, SKY_STAGGER_MS = 140;
 const FRAME_HOLD_MS = 1300, FRAME_TRANSITION_MS = 900;
 const FRAME_INTERVAL_MS = FRAME_HOLD_MS + FRAME_TRANSITION_MS;
-const MAX_SKY_STARS = 11;
-// Let the last drawing assemble before starting the shared playback clock.
-const skyIntroStart = performance.now();
-const atlasPlaybackStart = skyIntroStart + SKY_INTRO_MS + (MAX_SKY_STARS-1) * SKY_STAGGER_MS;
+const atlasPlaybackStart = window.atlasOpening?.end ?? performance.now();
 function playbackTiming(now, start = atlasPlaybackStart) {
   const elapsed = Math.max(0, now - start);
   const within = elapsed % FRAME_INTERVAL_MS;
@@ -129,20 +125,26 @@ let S = fitCanvas(sky);
 // Original hero selection, followed by other available public constructions and the rest of the atlas.
 function tourOrder(ids) {
   const eligible = new Set(ids);
-  const featured = featuredIds.filter(id => eligible.has(id) && (F[id] || window.atlasOpening?.scenes[id]));
+  const featured = (window.atlasOpening ? Object.keys(window.atlasOpening.scenes) : featuredIds).filter(id => eligible.has(id) && (F[id] || window.atlasOpening?.scenes[id]));
   const active = window.atlasOpening ? null : pilot.config_feed?.family_id;
   return [...new Set([...(eligible.has(active) ? [active] : []), ...featured, ...ids.filter(id => F[id]), ...ids])];
 }
+const openingFamilies = new Set((pilot.agent_options || []).map(row => row.family_id));
 function openForSubmission(it) {
-  if (pilot.loadingScores) return false;
+  if (pilot.loadingScores) return openingFamilies.has(it.id);
   if (!pilot.config_feed) return Boolean(it.row.submission_url);
   return Boolean(it.config && it.config.data_kind !== 'evaluation');
 }
-function submissionStatus(it) { if (pilot.loadingScores) return 'Loading verified results'; return it.config?.data_kind === 'evaluation' ? 'Official evaluation' : it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
+function submissionStatus(it) { if (pilot.loadingScores) return openForSubmission(it) ? 'Open for JSON submissions' : 'Loading verified results'; return it.config?.data_kind === 'evaluation' ? 'Official evaluation' : it.config ? 'Open for JSON submissions' : it.history ? 'Archived protocol' : openForSubmission(it) ? 'Open for submissions' : 'Closed to submissions'; }
+function hasConstruction(it) {
+  return Boolean(F[it.id] || it.config?.configurations.some(cfg => cfg.geometry || cfg.base.witness) ||
+    (pilot.loadingScores && openingFamilies.has(it.id)));
+}
 function animationStatus(it) {
+  if (it.config && hasConstruction(it)) return 'Verified construction';
+  if (pilot.loadingScores) return 'Loading verified results';
   const frames = F[it.id]?.frames;
   if (!frames?.length) return 'Awaiting visualization';
-  if (it.config) return 'Verified construction';
   if (frames.some(frame => frame.official)) return 'Verified official construction';
   return frames.some(frame => frame.recorded) ? 'Public example replay' : 'Public example construction';
 }
@@ -155,7 +157,7 @@ function skyFamily(id) {
     frames:[{stage:'Unconstructed',value:'—',ghostId:id,els:[]}]};
 }
 let skyLayoutVersion = 0;
-const stars = new Map();   // id -> {seq, play, slot box, intro sources}
+const stars = new Map();   // id -> {seq, play, slot box}
 function layout() {
   skyLayoutVersion++;
   S = fitCanvas(sky);
@@ -169,14 +171,13 @@ function layout() {
     const sameFamily = prev?.fam === fam;
     const seq = sameFamily ? prev.seq : order(fam);
     const play = sameFamily ? prev.play : player(seq,{traceVerified:true,
-      openingFrame:Boolean(window.atlasOpening),startTime:prev && window.atlasOpening ? performance.now() : atlasPlaybackStart});
+      openingFrame:Boolean(window.atlasOpening),startTime:atlasPlaybackStart});
     const first = seq[play.first];
     const b = boxIn(first.aspect || fam.aspect, s.x, s.y, s.w, s.h);
     if (sameFamily) { prev.box = b; prev.slot = s; continue; }
-    const src = new Map(); if (!window.atlasOpening) for (const e of first.els) if (e.t === 'dot') src.set(e.k, {x: Math.random(), y: Math.random() * .9});
     const dots = Math.max(1,...seq.map(frame=>frame.els.filter(e=>e.t==='dot').length));
     const dotScale = fam.dotScale ?? Math.min(1,Math.sqrt(40/dots));
-    stars.set(id, {id, fam, seq, play, box:b, slot:s, src, dotScale, intro:skyIntroStart + index * SKY_STAGGER_MS,
+    stars.set(id, {id, fam, seq, play, box:b, slot:s, dotScale,
       drift:prev?.drift ?? hash(id)() * 6.28});
   }
 }
@@ -197,6 +198,8 @@ function focusBox() {
 function lerpBox(a, b, t) { return {ox: a.ox + (b.ox - a.ox) * t, oy: a.oy + (b.oy - a.oy) * t, W: a.W + (b.W - a.W) * t, H: a.H + (b.H - a.H) * t}; }
 
 function drawSky(now) {
+  if (reduced || zoom.target || state.q || state.area || state.scope !== 'all') window.atlasOpening?.finish();
+  if (window.atlasOpening?.drawIntro(S,now)) return;
   const {ctx, w, h} = S;
   ctx.clearRect(0, 0, w, h);
   drawSkyBackground(ctx,w,h,reduced ? 0 : now);
@@ -208,19 +211,6 @@ function drawSky(now) {
     const dy = reduced ? 0 : Math.sin(now / 2600 + st.drift) * 4;
     const b = {...st.box, oy: st.box.oy + dy};
     const lit = hover === st.id;
-    const intro = reduced || window.atlasOpening ? 1 : Math.min(1, Math.max(0, (now - st.intro) / SKY_INTRO_MS));
-    if (intro < 1 && !st.seq[st.play.first].ghostId) {
-      const t = ease(intro), la = Math.max(0, (intro - .65) / .35);
-      for (const e of st.seq[st.play.first].els) {
-        if (e.t === 'dot') {
-          const s0 = st.src.get(e.k), tx = b.ox + e.x * b.W, ty = b.oy + e.y * b.H;
-          const sx = st.slot.x + s0.x * st.slot.w, sy = st.slot.y + s0.y * st.slot.h;
-          const x = sx + (tx - sx) * t, y = sy + (ty - sy) * t;
-          drawEl(ctx, {...e, x: (x - b.ox) / b.W, y: (y - b.oy) / b.H}, b, (.45 + .55 * t) * dim, st.dotScale);
-        } else drawEl(ctx, e, b, la * dim * .9);
-      }
-      continue;
-    }
     const p = st.play.at(now);
     if (lit && zt === 0) {
       ctx.save(); ctx.shadowColor = 'rgba(243,201,107,.55)'; ctx.shadowBlur = 18;
@@ -707,8 +697,8 @@ const state = {scope:'all', q:'', area:'', selected:items[0]?.id, table:false, m
 const scopes = [['all','All'], ['open','Open for submissions'], ['available','Verified constructions available'], ['waiting','Awaiting visualization']];
 function acceptsScope(it, scope) {
   if (scope === 'open') return openForSubmission(it);
-  if (scope === 'available') return Boolean(F[it.id]);
-  if (scope === 'waiting') return !F[it.id];
+  if (scope === 'available') return hasConstruction(it);
+  if (scope === 'waiting') return !hasConstruction(it);
   return true;
 }
 function renderTabs() {
@@ -718,7 +708,7 @@ function renderTabs() {
   }).join('');
 }
 function matches(it) {
-  const text = [it.id, it.zh, it.en, it.area, it.areaZh].join(' ').toLowerCase();
+  const text = [it.id, it.zh, it.en, it.area, it.areaZh, it.areaEn, it.row.area_name, it.row.area_en].join(' ').toLowerCase();
   return (!state.area || it.area === state.area) && acceptsScope(it, state.scope) && text.includes(state.q.trim().toLowerCase());
 }
 function updateSelected() {
@@ -810,12 +800,12 @@ function observeCanvases(root) { root.querySelectorAll('canvas[data-live]').forE
 const LIMIT = 8;
 function areaOrder() {
   return D.areas.slice().sort((a, b) => {
-    const ma = items.filter(x => x.area === a.key && F[x.id]).length, mb = items.filter(x => x.area === b.key && F[x.id]).length;
+    const ma = items.filter(x => x.area === a.key && hasConstruction(x)).length, mb = items.filter(x => x.area === b.key && hasConstruction(x)).length;
     return mb - ma || b.count - a.count;
   });
 }
 function sortFam(list) {
-  const rank = x => F[x.id] ? 0 : 1;
+  const rank = x => hasConstruction(x) ? 0 : 1;
   return list.slice().sort((a, b) => rank(a) - rank(b) || (b.score ?? 0) - (a.score ?? 0) || a.id.localeCompare(b.id, 'en', {numeric: true}));
 }
 function starHTML(it) {
@@ -832,7 +822,7 @@ function starHTML(it) {
 function regionHTML(a, list, filtering) {
   const all = items.filter(x => x.area === a.key);
   const sorted = sortFam(list), expanded = filtering || state.more.has(a.key), shown = expanded ? sorted : sorted.slice(0, LIMIT);
-  const stats = `${all.length} problem families, <b>${all.filter(it => F[it.id]).length}</b> with verified constructions, ${all.filter(openForSubmission).length} accept submissions.`;
+  const stats = `${all.length} problem families, <b>${all.filter(hasConstruction).length}</b> with verified constructions, ${all.filter(openForSubmission).length} accept submissions.`;
   const more = filtering || sorted.length <= LIMIT ? '' : `<button type="button" class="r-more" data-more="${a.key}">${expanded ? 'Collapse' : `Show ${sorted.length - LIMIT} more`}</button>`;
   return `<section class="region" id="r-${a.key}" data-area="${a.key}">
     <header class="r-side"><h3>${esc(a.zh)}</h3><p class="r-intro">${esc(AREA_INTRO[a.key] || '')}</p><p class="r-stats">${stats}</p></header>
@@ -855,7 +845,7 @@ function renderRegions() {
   $('count').textContent = filtering ? `Show ${shown} / ${items.length} problem families` : `${items.length} problem families, ${D.areas.length} fields`;
   const visible = items.filter(matches);
   if (visible.length && !visible.some(it=>it.id === state.selected)) selectFamily(visible[0].id);
-  $('catalog-table').innerHTML = visible.length ? `<table class="lbt"><thead><tr><th>Problem family</th><th>Field</th><th>Submissions</th><th>Public construction</th><th>${pilot.config_feed ? 'Community coverage' : 'Official Sol'}</th><th>${pilot.config_feed ? 'The best five in the community' : 'Community best'}</th></tr></thead><tbody>${visible.map(it =>
+  $('catalog-table').innerHTML = visible.length ? `<table class="lbt"><thead><tr><th>Problem family</th><th>Field</th><th>Submissions</th><th>Public construction</th><th>${pilot.config_feed ? 'Community coverage' : 'Official Sol'}</th><th>${pilot.config_feed ? 'Best community mean' : 'Community best'}</th></tr></thead><tbody>${visible.map(it =>
     `<tr><td><button class="table-topic" type="button" data-id="${esc(it.id)}">${esc(it.id)}　${esc(it.zh)}</button> ${proofLabel(it)}</td><td>${esc(it.areaZh)}</td><td>${submissionStatus(it)}</td><td>${animationStatus(it)}</td><td>${pilot.config_feed ? (it.config ? configCoverageLabel(it.config) : '—') : Number.isFinite(it.official?.score) ? fmt(it.official.score) : '—'}</td><td>${fmt(it.score)}</td></tr>`
   ).join('')}</tbody></table>` : '<p class="count">No matching families.</p>';
   $('regions').hidden = state.table;
@@ -878,7 +868,14 @@ $('regions').addEventListener('click', e => {
 });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b) { state.scope = b.dataset.scope; renderRegions(); } });
 $('q').addEventListener('input', e => { state.q = e.target.value; renderRegions(); });
-for (const area of D.areas) $('area-filter').add(new Option(area.zh,area.key));
+function syncAreaFilter() {
+  const select = $('area-filter');
+  select.replaceChildren(new Option('All',''));
+  for (const area of D.areas) select.add(new Option(area.zh,area.key));
+  if (!D.areas.some(area => area.key === state.area)) state.area = '';
+  select.value = state.area;
+}
+syncAreaFilter();
 $('area-filter').onchange = e => { state.area = e.target.value; renderRegions(); };
 $('view-toggle').onclick = () => { state.table = !state.table; renderRegions(); };
 document.querySelector('[data-direct-table]').onclick = () => { state.table = true; renderRegions(); };
@@ -1004,7 +1001,8 @@ function applyAtlasRevision(update) {
   const firstScores = pilot.loadingScores && update.config_feed;
   Object.assign(pilot,update);
   D = next; F = next.frames; items = sortedItems(next);
-  if (firstScores) {
+  if (firstScores || update.atlas_catalog) {
+    syncAreaFilter();
     $('data-notice').hidden = true;
     $('author-family').innerHTML = items.filter(it=>it.config).map(it=>`<option value="${esc(it.id)}">${esc(it.id+' · '+it.zh)}</option>`).join('');
     configPilotCopy();
@@ -1062,6 +1060,19 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
   }, {rootMargin:'500px'});
   galleryObserver.observe($('regions'));
   skyEl.addEventListener('atlas-tour',requestPreviews,{once:true});
+  async function loadCatalog(version) {
+    if (!/^[a-f0-9]{64}$/.test(version.catalog)) throw Error('Invalid catalog digest');
+    const url = new URL(document.body.dataset.snapshot, document.baseURI);
+    url.searchParams.set('catalog',version.catalog);
+    const response = await fetch(url);
+    if (!response.ok) throw Error('New catalog unavailable');
+    const bytes = await response.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256',bytes);
+    const actual = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    if (actual !== version.catalog) throw Error('New catalog and release are out of sync');
+    const snapshot = JSON.parse(new TextDecoder().decode(bytes));
+    return {...snapshot, catalog_generation:version.generation};
+  }
   const refresh = async () => {
     if (checking || document.hidden) return;
     checking = true;
@@ -1070,33 +1081,45 @@ if (!$('pilot-snapshot') && pilot.data_kind !== 'ui_fixture' && (configRoute || 
         const early = window.atlasScoreRequest;
         delete window.atlasScoreRequest;
         const initial = scoreIndex && early && await early;
+        let catalog = null;
         let raw = initial;
         if (!raw && scoreIndex) {
           const version = await atlasJSON(new URL('revision.json', new URL(scoreIndex, document.baseURI)));
           const revision = version.revision;
-          if (revision && pilot.config_feed?.revision === revision && !(needsGeometryIndex && browsingGallery)) return;
+          const generation = version.generation ?? 0;
+          if (generation < (pilot.catalog_generation ?? 0)) return;
+          const changed = generation > (pilot.catalog_generation ?? 0);
+          if (!changed && revision && pilot.config_feed?.revision === revision && !(needsGeometryIndex && browsingGallery)) return;
           if (!/^[a-f0-9]{64}$/.test(revision)) throw Error('Invalid score revision');
           const index = new URL(scoreIndex, document.baseURI);
           index.searchParams.set('revision', revision);
-          raw = await atlasJSON(index);
+          if (changed && document.querySelector('.cfg-upload[open]')) return;
+          [raw,catalog] = await Promise.all([atlasJSON(index), changed ? loadCatalog(version) : null]);
           if (raw.revision !== revision) throw Error('Score index and release are out of sync');
         } else if (!raw) {
           raw = await atlasJSON(configRoute);
         }
         // A cached index from a different release must never close live submission slots.
-        if (pilot.agent_options?.length) {
+        const source = catalog || pilot;
+        if (catalog) {
+          const ids = new Set(catalog.atlas_catalog.map(r=>r.family_id));
+          if (ids.size !== catalog.atlas_catalog.length || ids.size !== Object.keys(raw.families).length ||
+              Object.keys(raw.families).some(id => !ids.has(id))) throw Error('Incomplete atlas catalog');
+          if (document.querySelector('.cfg-upload[open]')) return;
+        }
+        if (source.agent_options?.length) {
           const open = Object.values(raw.families).filter(f => f.data_kind !== 'evaluation');
           const slots = new Set(open.flatMap(f => f.configs.map(c => [f.family_id,f.version,c.config_id].join('/'))));
-          if (slots.size !== pilot.agent_options.length ||
-              pilot.agent_options.some(r => !slots.has([r.family_id,r.version,r.config_id].join('/'))))
+          if (slots.size !== source.agent_options.length ||
+              source.agent_options.some(r => !slots.has([r.family_id,r.version,r.config_id].join('/'))))
             throw Error('Scores and submission catalog belong to different releases');
         }
         const update=configAtlasFeeds(raw,pilot.config_feed?.family_id,Boolean(scoreIndex));
         const {config_feed}=update;
-        if (needsGeometryIndex || pilot.config_feed?.revision !== config_feed.revision) {
+        if (catalog || needsGeometryIndex || pilot.config_feed?.revision !== config_feed.revision) {
           const configId=pilot.config_feed?.configurations[configBoardIndex]?.id;
           configBoardIndex=Math.max(0,config_feed.configurations.findIndex(cfg=>cfg.id===configId));
-          applyAtlasRevision({...update,loadingScores:false});
+          applyAtlasRevision({...catalog,...update,loadingScores:false});
           needsGeometryIndex = Boolean(initial);
           if (needsGeometryIndex && browsingGallery) setTimeout(refresh, 0);
         }
@@ -1189,7 +1212,7 @@ function renderConfigModelBoard() {
     previous = row.total;
     return '<tr><td>'+(ranked && row.total !== null ? rank : '—')+'</td><td>'+
       esc(row.name)+(row.version ? '<small class="cfg-exact"> '+esc(row.version)+'</small>' : '')+'</td>'+
-      configScoreCells(feed.configurations,row,row.name)+'<td>'+row.coverage+' / 5</td><td>'+fmt(row.total)+'</td></tr>';
+      configScoreCells(feed.configurations,row,row.name)+'<td>'+row.coverage+' / '+feed.configurations.length+'</td><td>'+fmt(row.total)+'</td></tr>';
   }).join('');
   $('lbt').innerHTML = '<thead><tr><th>Name</th><th>Official model</th>'+columns+
     '<th>Coverage</th><th>Five-size mean</th></tr></thead><tbody>'+body+'</tbody>';
@@ -1240,7 +1263,7 @@ function renderConfigAuthorBoard() {
       previous=row.total;
     }
     return '<tr><td>'+(row.total===null ? '—' : rank)+'</td><td>'+esc(row.name)+'</td><td>'+
-      row.coverage+' / 5</td><td>'+fmt(row.total)+'</td></tr>';
+      row.coverage+' / '+feed.configurations.length+'</td><td>'+fmt(row.total)+'</td></tr>';
   });
   $('author-board').innerHTML = '<label>Public size <select data-config-board>'+
     configs.map((item,i)=>'<option value="'+i+'"'+(item===cfg?' selected':'')+'>n = '+item.n+'</option>').join('')+
@@ -1268,8 +1291,8 @@ function renderConfigCurve() {
   }).join('');
   const select = series.length ? '<label>Result <select data-config-curve>'+series.map((row,i)=>
     '<option value="'+i+'"'+(row===selected?' selected':'')+'>'+esc(row.name+(row.version?' · '+row.version:''))+'</option>').join('')+'</select></label>' : '';
-  $('lb-curve').innerHTML=select+'<svg viewBox="0 0 620 280" role="img" aria-label="Independent achievements on an open scale, 50 Division Base">'+axes+marks+'</svg>';
-  $('curve-finding').textContent=selected ? selected.name+' · '+selected.coverage+' / 5 sizes completed'
+  $('lb-curve').innerHTML=select+'<svg viewBox="0 0 620 280" role="img" aria-label="Scores by size, with the Base at 50 points">'+axes+marks+'</svg>';
+  $('curve-finding').textContent=selected ? selected.name+' · '+selected.coverage+' / '+feed.configurations.length+' sizes completed'
     : 'No scores yet. The reference line marks 50 points.';
 }
 
@@ -1293,7 +1316,7 @@ function configPilotCopy() {
   document.querySelector('#scaling .ch-text > p').textContent='Each size accepts its own JSON construction. Missing scores are left blank. The dashed line marks the Base.';
   document.querySelector('#scaling .ch-hint').textContent='Select an author or a model to see scores by size.';
   $('domains').hidden=true;
-  $('score-legend').setAttribute('aria-label','The pilot cluster’s total five-tier community breakdown');
+  $('score-legend').setAttribute('aria-label','Best verified community scores across sizes');
   if (pilot.config_feed.data_kind === 'ui_fixture') {
     $('data-notice').hidden=false;
     $('data-notice').textContent='Test fixture: these submissions and scores are illustrative.';
