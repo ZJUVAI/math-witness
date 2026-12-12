@@ -2,10 +2,9 @@ name: Wake the Math Witness judge
 on:
   # Only notify. Never check out PR files, run contributor code, or interpolate
   # any PR data into commands. The private judge validates immutable Git objects.
-  pull_request_target:
-    branches: [feature/per-config-json]
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['submissions/**']
+  workflow_run:
+    workflows: ['Single-configuration JSON']
+    types: [completed]
   # Maintainers can test the App connection without publishing any scores.
   workflow_dispatch:
 
@@ -15,7 +14,10 @@ jobs:
   notify:
     if: >-
       github.repository == 'ZJUVAI/math-witness' &&
-      ((github.event_name == 'pull_request_target' && !github.event.pull_request.draft) ||
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.path == '.github/workflows/config-json.yml' &&
+        github.event.workflow_run.conclusion == 'success') ||
        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) &&
       vars.MW_JUDGE_APP_ID != ''
     runs-on: ubuntu-24.04
