@@ -1,0 +1,12 @@
+Math Witness · NX06 · Nonperiodic rectangular dispersion · n = 45 · nx06-json-575086c13cb6
+Work on this configuration only. Choose n distinct rational points in the unit square. Minimize the largest area of an axis-aligned rectangle whose open interior avoids the points; its boundary may touch any point or the border of the square. Witness JSON: {"points":[[x,y],...],"denominator":q}. Use integer coordinates with a common denominator q from 1 to 10^30; both coordinates are in [0,q].
+Submit one UTF-8 construction.json (at most 1 MiB). {"points":[[x,y],...],"denominator":q}
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/NX06
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/NX06/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py NX06 n-45 construction.json --version nx06-json-575086c13cb6 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

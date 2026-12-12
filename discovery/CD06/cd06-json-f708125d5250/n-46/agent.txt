@@ -1,0 +1,12 @@
+Math Witness · CD06 · Maximum intercalates in a Latin square · n = 46 · cd06-json-f708125d5250
+Work on this configuration only. Return {square:[...]}, an n by n array of integers 0 through n−1 in which each row and column is a permutation
+Submit one UTF-8 construction.json (at most 1 MiB). An intercalate is a choice of two rows and two columns with only two symbols in their four cells. Maximize the number of such choices.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/CD06
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/CD06/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py CD06 n-46 construction.json --version cd06-json-f708125d5250 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

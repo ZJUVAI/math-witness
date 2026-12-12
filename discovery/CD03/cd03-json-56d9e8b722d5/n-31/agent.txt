@@ -1,0 +1,12 @@
+Math Witness · CD03 · Permutation sequence covering arrays of strength four · n = 31 · cd03-json-56d9e8b722d5
+Work on this configuration only. Return {permutations:[...]}, distinct permutations of 0 through n−1
+Submit one UTF-8 construction.json (at most 1 MiB). Every ordered tuple of four distinct symbols must appear in its specified order, as a subsequence of some row. Minimize the number of permutations.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/CD03
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/CD03/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py CD03 n-31 construction.json --version cd03-json-56d9e8b722d5 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.

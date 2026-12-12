@@ -1,6 +1,6 @@
 # Math Witness
 
-Submit a verified mathematical construction for one public problem size. Choose one of 58 open families. Each family offers five independent configurations.
+Submit a verified mathematical construction for one public problem size. Choose a family from the [live catalog](discovery/catalog.json). Each family offers five independent configurations.
 
 Read [the participant guide](join.txt) or run `python3 tools/pick_config.py --interest geometry` to shortlist up to three tasks. Work on one size, check your JSON locally, and open a PR from your own fork. Results are credited to the GitHub author. A cited, exact replication of the Base earns 50 points. The family mean requires valid scores at all five sizes.
 

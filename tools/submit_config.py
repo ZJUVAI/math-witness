@@ -93,12 +93,30 @@ def prepare(config_id, path, version, source=None, reproduction=False, *, family
     else:
         expected = set(row["baseline"]["construction"])
         optional = {"minimal_polynomial","isolating_interval"} if family=="DG06" else set()
-        if set(witness) not in (expected - optional, expected | optional):
+        allowed = [expected - optional, expected | optional]
+        if "verifier_hashes" in manifest:
+            alternatives = {
+                "AX11": [{"signs"}, {"hex"}],
+                "CD08": [{"codewords"}, {"count", "words_z64"}],
+                "SQ06": [{"word"}, {"length", "word_b64"}],
+                "FG04": [{"bases"}, expected | {"overrides"}],
+            }
+            allowed.extend(alternatives.get(family, []))
+            if family in {"DG01", "DG10", "NX05", "NX06", "PK21", "NX14"}:
+                allowed.extend([{"points"}, {"points", "denominator"}])
+        if set(witness) not in allowed:
             raise ValueError("Unexpected top-level construction fields")
         objective = None
     base = row["baseline"]
     manifest_url = f"https://github.com/{REPO}/blob/{BRANCH}/config-json/{family}/manifest.json"
     base_source = base["source"] if base["kind"] not in ("internal","historical_same_size") else manifest_url
+    if "verifier_hashes" in manifest:
+        # A reviewed source can be a bibliographic note. Cite the immutable input
+        # via the manifest when that note cannot serve as an HTTP citation.
+        try:
+            gh_url(base_source)
+        except ValueError:
+            base_source = manifest_url
     if source is not None:
         gh_url(source)
         if not all(c.isprintable() for c in source):

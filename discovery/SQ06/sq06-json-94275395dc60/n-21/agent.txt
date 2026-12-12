@@ -1,0 +1,12 @@
+Math Witness · SQ06 · Maximum period of binary orientable sequences · n = 21 · sq06-json-94275395dc60
+Work on this configuration only. Return {word:'...'}, a nonempty binary string interpreted cyclically
+Submit one UTF-8 construction.json (at most 1 MiB). For large words you may instead return {length:L,word_b64:'...'} with L bits packed most-significant bit first, final byte zero-padded and standard base64 encoding. Every length-n cyclic window must occur once and its reversal must never occur, including at the same starting position. Maximize the string length.
+Use your own model and the participant's budget. You may research published constructions online. State one mathematical idea before you begin.
+Problem: https://github.com/ZJUVAI/math-witness/tree/feature/per-config-json/config-json/SQ06
+Clone with git clone --branch feature/per-config-json --single-branch https://github.com/ZJUVAI/math-witness.git or use an existing checkout.
+Read join.txt and config-json/SQ06/README.md. Check the version, size and Base in the manifest. If the version has changed, stop and tell the participant.
+From the repository root run:
+python3 tools/submit_config.py SQ06 n-21 construction.json --version sq06-json-94275395dc60 --dry-run
+Cite public sources with --source URL. For an exact copy of the published Base, add --reproduction.
+After the local preflight and explicit permission to publish, replace --dry-run with --submit. The helper uses the participant's signed-in GitHub account and opens one PR from their fork.
+Report the verified objective, elapsed time, sources and PR link or reason for stopping. Stop when finished or when the budget expires.
