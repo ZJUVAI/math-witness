@@ -1,0 +1,32 @@
+name: Wake the Math Witness judge
+on:
+  workflow_run:
+    workflows: ['Single-configuration JSON']
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      github.repository == 'ZJUVAI/math-witness' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/config-json.yml' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      vars.MW_JUDGE_APP_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Issue a short-lived token for the judge repository
+        id: app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.MW_JUDGE_APP_ID }}
+          private-key: ${{ secrets.MW_JUDGE_APP_PRIVATE_KEY }}
+          owner: ZJUVAI
+          repositories: math-witness-platform
+          permission-actions: write
+      - name: Ask the trusted judge to scan open submissions
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh workflow run panel-poll.yml --repo ZJUVAI/math-witness-platform --ref main -f preview_only=false
