@@ -2,6 +2,10 @@ name: Single-configuration JSON
 on:
   pull_request:
     branches: [feature/per-config-json]
+    # The trusted judge checks JSON-only submissions without running fork workflows.
+    paths-ignore:
+      - 'submissions/**/construction.json'
+      - 'submissions/**/meta.json'
 permissions:
   contents: read
 jobs:
