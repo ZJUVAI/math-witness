@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OR04-302 · Route bound</title><style>body{max-width:680px;margin:8vh auto;padding:24px;font:17px/1.65 system-ui;color:#233759;background:#f5f8ff}h1{font:40px/1.2 Georgia;color:#142443}a{color:#285899}small{overflow-wrap:anywhere}b{color:#133c7a}</style></head>
+<body><a href="index.html#task=OR04-302">← Back to the construction</a><h1>How short could the routes be?</h1>
+<p>For OR04-302, every route plan costs at least <b>20,357</b>. The <a href="https://galgos.inf.puc-rio.br/cvrplib/en/bounds/201">best plan we verified</a> costs <b>21,736</b>. A shorter feasible plan has not been established here.</p>
+<p>Each customer has two incident legs. A subset with demand D and vehicle capacity C requires at least ceil(D/C) routes to visit it. At least twice this many legs must cross its boundary. This also bounds how many legs can stay inside the subset.</p>
+<p>The certificate combines degree equations, cuts at every distinct potential level, and 295 weighted subset inequalities. Every one of the 45,753 possible edges is checked. Excess is deducted once per customer pair and twice for depot edges, since a single-customer route can use the same depot edge twice.</p>
+<p>Rounding up the corrected integer ratio gives <b>ceil((203562286455 − 1389) / 10000000) = 20357</b>.</p>
+<a href="OR04-302.json">View integer certificate</a><p><small>SHA-256 · b0fdce73c064d702cc3067b79e798c2dec8c8c232b7726521591b6aaa9ab1407</small></p></body></html>

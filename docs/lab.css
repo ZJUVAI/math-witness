@@ -1,0 +1,44 @@
+.atlas .watch-search{font:500 14px/1.5 var(--sans);color:#ffda88;padding:8px 0}
+.r-side .watch-search{margin-top:10px}
+.atlas-guide .watch-search{margin-left:8px}
+#searchLab{background:linear-gradient(145deg,#10244c,#1d4077);color:#eef6ff;width:min(920px,94%);padding:0;border:1px solid #b3daff40;max-height:92dvh;overscroll-behavior:contain;font:15px/1.5 var(--sans)}
+#searchLab::backdrop{background:#040e24bb}
+.lab-top,.lab-progress,.lab-tools,.lab-value{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.lab-top{padding:12px 24px;border-bottom:1px solid #ffffff24}
+.lab-top select{background:#112b55;color:#fff;min-width:0;max-width:88%;padding:7px 10px;border:1px solid #ffffff45;border-radius:6px}
+.lab-top button{font-size:26px;width:40px;height:40px}
+.lab-body{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;padding:18px 34px 30px 12px;gap:18px}
+.lab-view{display:block;width:100%;aspect-ratio:1}
+.lab-copy{min-width:0}
+.lab-copy small{color:#82e4d2;letter-spacing:.035em}
+#searchLab h2{font:normal clamp(26px,3vw,36px)/1.15 var(--serif);margin:7px 0 12px;color:#fff}
+.lab-copy p,.lab-key{color:#c4d9f4;margin:0;font-size:14px}
+.lab-value{margin-top:22px;flex-wrap:wrap;gap:3px;font-size:14px}
+.lab-value strong{color:#ffda88;font:normal 27px var(--serif);font-variant-numeric:tabular-nums}
+.lab-plot{display:block;width:100%;height:75px;margin:10px 0;background:repeating-linear-gradient(#b6d3ff25 0 1px,transparent 1px 24px)}
+.lab-progress{color:#d4e6fa;gap:4px;font:12px/1.6 var(--sans);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.lab-progress b{font-weight:400}
+.lab-tools{margin:15px 0}
+.lab-tools button{background:#ffda88;border-radius:30px;color:#112955;font-size:14px;font-weight:600;padding:9px 0;min-width:80px}
+.lab-tools input{min-width:0;flex:1;accent-color:#ffda88;cursor:pointer}
+.lab-key{font-size:13px}
+@media(max-width:700px){
+ .lab-body{display:block;padding:6px 18px 20px}
+ .lab-view{width:min(100%,32dvh);margin:auto}
+ .lab-top{padding:5px 12px}
+ .lab-copy p{font-size:13px}
+ .lab-value{margin-top:9px}
+ .lab-value strong{font-size:22px}
+ .lab-plot{height:50px;margin:5px 0}
+ .lab-tools{margin:9px 0}
+ #searchLab h2{margin:3px 0 7px}
+}
+#gallery .star .s-meta .rank-badge{display:flex;justify-content:center;color:#ffda88}
+#atlasActions{display:flex;flex-wrap:wrap;gap:10px 18px;margin:12px 0}
+#atlasActions button{color:inherit;font:600 14px/1.4 var(--sans);text-decoration:underline;text-underline-offset:4px;padding:5px 0}
+.lab-top span:empty{display:none}
+#searchLab .lab-top select[hidden]{display:none}
+#searchLab .lab-top span{font-size:14px;color:#b9d8ff}
+#searchLab .lab-copy{overflow-wrap:anywhere}
+#searchLab .lab-view{height:auto;aspect-ratio:1}
+#searchLab .lab-tools input{width:100%;min-height:36px}

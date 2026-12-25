@@ -1,0 +1,23 @@
+name: Archived program test
+run-name: MW2 ${{ github.event.client_payload.nonce }}
+on:
+  repository_dispatch:
+    types: [witness-v2-test]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    if: github.repository == 'ZJUVAI/math-witness' && github.actor == 'zjuvai-math-witness-v2-cpu[bot]' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - name: Load the trusted main revision only
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            docs/kits
+      - name: Reproduce the submitted output in a disposable offline container
+        run: python3 -ISB tools/v2_replay.py

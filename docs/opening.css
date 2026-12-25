@@ -1,0 +1,157 @@
+/* Use the original sky colors. Keep the light band below the final line of text. */
+#skyline{
+ --fade:clamp(52px,calc(11vw - 61px),114px);
+ color:#f3f6ff;
+ background:radial-gradient(120% 90% at 70% 10%,#1d3a7a,rgba(29,58,122,0) 60%),
+            linear-gradient(180deg,#0c1a3d,#16306a 50%,#2a4d8e calc(100% - var(--fade)));
+}
+#skyline::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:auto 0 -16px;
+ height:calc(var(--fade) + 16px);
+ background:linear-gradient(180deg,rgba(157,180,220,0),#9db4dc 58%,#d9e4f5 82%,var(--paper));
+}
+@media(max-width:960px){#skyline{--fade:50px}}
+@media(max-width:740px){#skyline{--fade:32px}}
+#skyline nav{border-bottom:1px solid #b4cfff2e}
+.opening{display:grid;grid-template-columns:34% minmax(0,1fr);align-items:center;width:min(91%,1460px);margin:auto;gap:2.8%;padding:clamp(48px,5.1vw,86px) 0 clamp(51px,5.5vw,92px)}
+.opening #start{padding:0;min-width:0}
+#start h1{font:normal min(3.52vw,56px)/1.11 var(--serif);letter-spacing:-.023em}
+#start p{font-size:clamp(15px,1.15vw,18px);line-height:1.67;color:#c3d3ee;margin:19px 0 26px;max-width:46ch}
+#start label,#inspect{font-size:13px;color:#c6d5ee}
+#start .choose label{margin:0}
+#start select{appearance:none;background:#bcd5ff0c url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' fill='none' stroke='%23bbd0f3' stroke-width='1.5'/%3E%3C/svg%3E") right 14px center no-repeat;color:white;border-color:#b0cbff5e;padding:0 34px 0 13px;height:43px;font-size:14px}
+#start select:hover{border-color:#9fb8dd}
+#start option{color:var(--ink)}
+#start #inspect{float:right;color:#e2edff}
+#start .actions{margin:22px 0 13px}
+#start .actions>*{gap:9px;height:46px;font-size:15px;text-decoration:none}
+#kit{border-color:#aac4f282;color:#e4edff}
+#kit:hover{background:#b9cfff1c}
+#start small{font-size:12px;color:#a8bedf;display:block}
+.showcase{display:grid;grid-template-columns:minmax(0,1fr) 31%;align-items:center;position:relative;gap:2%;min-width:0}
+#construction{width:100%;aspect-ratio:1;display:block;min-width:0}
+.readout{min-width:0;font-variant-numeric:tabular-nums}
+.byline{color:#9dbce8;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.125em}
+#example{font:normal clamp(23px,2.04vw,34px)/1.18 var(--serif);margin:11px 0 0;display:block;text-align:left}
+#example::after{content:' ↗';font:16px var(--sans);color:#a2bde4;white-space:nowrap}
+#exampleGoal{font-size:14px;color:#c4d6f3;line-height:1.6;margin:10px 0 30px;text-wrap:pretty}
+.measure{font-size:13px;color:#c4d6f3}
+#best{font:normal clamp(32px,3.65vw,56px)/1.22 var(--serif);color:#ffda88;letter-spacing:-.018em;font-variant-numeric:lining-nums tabular-nums}
+#trajectory{display:block;width:100%;height:68px;margin:12px 0 5px}
+.record,.mark{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.record{font-size:12px;color:#b3c9ef;margin-bottom:21px}
+#change{color:#ffda88}
+.mark{border-top:1px solid #a9c7fc38;padding:9px 0;color:#c0d5f6;font-size:14px}
+.mark b{color:#f1f6ff;font-weight:500}
+@media(max-width:1150px){
+.opening{width:93%;grid-template-columns:35% minmax(0,1fr);gap:1.5%}
+.showcase{grid-template-columns:minmax(0,1fr) 34%;gap:1%}
+#start select{font-size:13px}
+#start h1{font-size:3.65vw}
+#start small{font-size:11px}
+}
+@media(max-width:960px){
+.opening{grid-template-columns:40% minmax(0,1fr);gap:4%}
+.showcase{display:block}
+#construction{width:min(100%,335px);margin:0 auto}
+.readout{display:grid;grid-template-columns:1fr 1fr;column-gap:5%;align-items:center}
+.byline,#example,#exampleGoal,.mark{grid-column:1}
+#example{margin-top:4px;font-size:21px}
+#exampleGoal{font-size:12px;margin:6px 0 10px}
+.mark{padding:6px 0;font-size:12px}
+.measure,#best,#trajectory,.record{grid-column:2}
+.measure{grid-row:1;font-size:12px}
+#best{grid-row:2;font-size:29px}
+#trajectory{grid-row:3/5;height:54px;margin:4px 0}
+.record{grid-row:5;font-size:11px;margin-bottom:0}
+#start h1{font-size:4.6vw}
+#start .actions>*{font-size:14px}
+}
+@media(max-width:740px){
+#skyline nav{padding:17px 0}
+.opening{display:block;width:min(90%,500px);padding:35px 0 32px}
+#start h1{font-size:clamp(32px,9.9vw,46px)}
+#start p{font-size:14px;margin:14px 0 20px}
+#start .pair{gap:10px;grid-template-columns:minmax(0,1.8fr) minmax(102px,1fr)}
+#start .actions{margin:16px 0 10px}
+#start small{font-size:11px}
+.showcase{margin-top:17px}
+#construction{width:min(100%,360px)}
+#example{font-size:20px}
+#exampleGoal{margin-top:5px}
+#best{font-size:clamp(24px,7vw,32px)}
+.byline{font-size:9px;letter-spacing:.08em}
+.mark{font-size:11px}
+.record{font-size:10px}
+}
+@media(max-width:380px){.readout{column-gap:3%}#change{display:none}.mark{font-size:10px}#start small{font-size:10px}}
+.mark.met b{color:#9ce7cd}
+.mark.met b::before{content:'✓ ';font-size:.85em}
+@media(max-width:1190px){#skyline nav{gap:14px;font-size:13px}}
+@media(max-width:910px){#skyline nav a[href="#community"]{display:none}}
+@media(max-width:800px){#skyline nav a[href="#board"]{display:none}}
+@media(max-width:1070px){.record{font-size:11px}}
+@media(max-width:960px){.record{font-size:10px}}
+@media(max-width:400px){.mark.met b::before{content:''}.measure{font-size:11px}.mark{font-size:10px}.record{font-size:9px}}
+
+/* Packing guide. The inset preserves the scale of the starting construction. */
+.showcase{grid-template-columns:minmax(0,1fr) 32%;gap:3%}
+.showcase #construction{align-self:center}
+.initialView,.liveSize{display:none}
+.packing .liveSize{display:flex}
+.packing .comparison{display:flex;align-items:center;gap:clamp(13px,1.7vw,27px)}
+.packing .initialView{display:flex;flex-direction:column;align-items:center;gap:5px;color:#d3e5ff;font-size:12px;white-space:nowrap}
+#initialShape{display:block;width:clamp(64px,5.35vw,89px);aspect-ratio:1}
+.packing #best{font-size:clamp(36px,3.6vw,55px);line-height:1.14}
+.packing #exampleGoal{margin-bottom:20px;line-height:1.5}
+.packing #trajectory{height:48px;margin-top:14px}
+.packing .record{font-size:13px;margin-bottom:14px}
+.packing .mark{padding:6px 0}
+.packing .liveSize b{color:#ffdb8d}
+.packing .mark.met b{color:#c0f5e6}
+.showcase .byline{text-transform:none;font-size:13px;letter-spacing:.035em}
+.showcase #example{margin-top:5px}
+@media(min-width:961px) and (max-width:1150px){
+ .showcase{grid-template-columns:minmax(0,1fr) 35%;gap:1%}
+ .packing .comparison{gap:12px}
+ .packing .initialView{font-size:11px}
+ .packing #best{font-size:34px}
+ .packing .record{font-size:12px}
+}
+@media(max-width:960px){
+ .showcase .readout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;column-gap:4%}
+ .showcase .byline{font-size:11px}
+ .showcase #example{font-size:20px}
+ .showcase #exampleGoal{margin:5px 0 10px;line-height:1.4}
+ .showcase .comparison{grid-column:2;grid-row:1/4}
+ .packing .comparison{gap:10px;justify-content:center}
+ .packing .initialView{font-size:10px}
+ #initialShape{width:52px}
+ .packing #best{font-size:clamp(24px,3.6vw,33px)}
+ .showcase #trajectory{grid-row:4/6;height:44px;margin:0}
+ .showcase .record{grid-row:6;font-size:11px;margin:0}
+ .showcase .mark{font-size:12px}
+}
+@media(max-width:740px){
+ .showcase{margin-top:20px}
+ .showcase #construction{width:min(100%,390px)}
+ .showcase .readout{margin-top:8px;align-items:center}
+ .showcase #example{font-size:19px}
+ .packing #best{font-size:clamp(25px,6vw,32px)}
+ .showcase .byline{font-size:10px;letter-spacing:0}
+ .showcase .mark{font-size:11px;padding:5px 0}
+ .showcase .record{font-size:10px}
+ .showcase #change{display:block}
+}
+@media(max-width:390px),(min-width:741px) and (max-width:820px){
+ .showcase .comparison{gap:5px}
+ .packing #best{font-size:22px}
+ .packing .initialView,.showcase .record{font-size:9px}
+ .packing .measure{font-size:10px}
+ #initialShape{width:46px}
+ .showcase .mark{font-size:10px}
+}
+/* Reserve the longest caption so the section below stays still on slide changes. */
+@media(max-width:960px){.showcase .readout{min-height:224px}}
+@media(max-width:740px){.showcase .readout{min-height:210px}}
+@media(max-width:422px){.showcase .readout{min-height:236px}}

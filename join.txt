@@ -1,0 +1,2 @@
+Choose a challenge at https://zjuvai.cn/math-witness/ and use Copy to Agent to get its full definition, verifier, resource limits and packaging instructions.
+Follow https://zjuvai.cn/math-witness/#submit to submit your program for automatic judging. Source, output, GitHub login and scores will be public.

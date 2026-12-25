@@ -1,0 +1,109 @@
+name: Math Witness hosted judge
+on:
+  workflow_run:
+    workflows: ['Wake the Math Witness judge']
+    types: [completed]
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: math-witness-v2-release
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.repository == 'ZJUVAI/math-witness' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && vars.MW_HOSTED_MODE != '' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+      pages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      batch: ${{ steps.queue.outputs.batch }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: tools
+      - id: queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ vars.MW_HOSTED_MODE }}
+        run: python3 -ISB tools/judge/hosted.py scan
+
+  replay:
+    name: Replay ${{ matrix.key }}
+    needs: scan
+    if: needs.scan.outputs.batch != '[]' && needs.scan.outputs.batch != ''
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include: ${{ fromJSON(needs.scan.outputs.batch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            docs/kits
+      - name: Reproduce exact output in an offline container
+        env:
+          TICKET: ${{ toJSON(matrix) }}
+        run: python3 -ISB tools/judge/bench.py replay
+
+  verify:
+    needs: [scan, replay]
+    if: "!cancelled() && needs.scan.result == 'success' && needs.replay.result != 'skipped'"
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    outputs:
+      results: ${{ steps.check.outputs.results }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            docs/kits
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH: ${{ needs.scan.outputs.batch }}
+        run: python3 -ISB tools/judge/bench.py verify
+
+  publish:
+    needs: [scan, verify]
+    if: "!cancelled() && needs.verify.result == 'success'"
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+      pages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            docs/scenes
+            docs/updates
+      - name: Commit one verified snapshot and deliver receipts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BATCH: ${{ needs.scan.outputs.batch }}
+          RESULTS: ${{ needs.verify.outputs.results }}
+        run: python3 -ISB tools/judge/hosted.py publish
