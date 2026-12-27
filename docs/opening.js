@@ -280,6 +280,11 @@ function request(i){
  loading.add(i);
  searchReplays.load(item.id).then(trace=>{
   rotation[i]=trace;series[i]=progress(trace);before='';last=null;wake();
+  if(!rotation[0].rev&&!rotation[1]?.rev){
+   const notify=()=>window.dispatchEvent(new Event('coverbuffered'));
+   if(document.readyState==='complete')notify();
+   else addEventListener('load',notify,{once:true});
+  }
  },()=>{failed.add(i);wake()}).finally(()=>loading.delete(i));
 }
 window.addEventListener('online',()=>{failed.clear();wake()});

@@ -32,23 +32,28 @@ window.standings=(()=>{
   const sum=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(sum),x=>x.toString(16).padStart(2,'0')).join('');
  }
- async function read(url,ms,mutable=false){
+ async function read(url,ms,mutable=false,background=false){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
   try{
-   const response=await fetch(url,{signal:controller.signal,credentials:'omit',
+   const response=await fetch(url,{signal:controller.signal,credentials:'omit',priority:background?'low':'auto',
     cache:mutable?'no-store':'default',referrerPolicy:'no-referrer'});
    if(!response.ok)throw Error('HTTP '+response.status);
    return await response.arrayBuffer();
   }finally{clearTimeout(timer)}
  }
  const parse=bytes=>JSON.parse(new TextDecoder().decode(bytes));
- function asset(id,source){
+ function asset(id,source,background=false){
   if(!hash.test(id))return Promise.reject(Error('Invalid asset ID'));
-  if(cache.has(id))return cache.get(id);
+  if(cache.has(id)){
+   // Keep recently revisited cards in the bounded cache.
+   const hit=cache.get(id);
+   cache.delete(id);cache.set(id,hit);
+   return hit;
+  }
   const request=(async()=>{
    for(const origin of [source,source?'':mirror]){
     try{
-     const bytes=await read(origin+'views/'+id+'.json',30000);
+     const bytes=await read(origin+'views/'+id+'.json',30000,false,background);
      if(await digest(bytes)!==id)throw Error('Invalid asset digest');
      return parse(bytes);
     }catch(error){if(origin!==source)throw error}
@@ -93,6 +98,9 @@ window.standings=(()=>{
   document.documentElement.dataset.standingsRevision=data.revision;
   document.documentElement.dataset.synced='true';
   if(model)refreshProfile();
+  // On direct atlas visits overlap the index download with task definitions.
+  // Never fetch it here for landing-page or leaderboard visits.
+  if(!model&&location.hash==='#problems')asset(data.catalog,data.source).catch(()=>{});
   if(previous&&usingCatalog)catalog().catch(catalogError);
  }
  function catalogError(error){
@@ -126,14 +134,14 @@ window.standings=(()=>{
   setInterval(()=>{if(!document.hidden)refresh()},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  }
- async function catalog(){
+ async function catalog(background=false){
   if(local)return;
-  usingCatalog=true;
+  if(!background)usingCatalog=true;
   if(!generation){if(!checking)refresh();await firstSource}
   const current=generation;
   if(!current)throw Error('Standings unavailable');
   if(!current.ready){
-   current.ready=asset(current.catalog,current.source).then(index=>{
+   current.ready=asset(current.catalog,current.source,background).then(index=>{
     if(current!==generation)return;
     const changed=new Set();
     for(const t of tasks){
@@ -150,7 +158,7 @@ window.standings=(()=>{
    }).catch(e=>{delete current.ready;throw e});
   }
   await current.ready;
-  if(current!==generation)return catalog();
+  if(current!==generation)return catalog(background);
  }
  async function historyFor(user){
   const current=generation;

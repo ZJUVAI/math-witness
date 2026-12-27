@@ -168,3 +168,134 @@ function mountCatalogue(){
   $('table-mode').onclick=()=>{cards=false;render()};
   render();
 }
+
+// Only mounted family cards participate in lookahead. Profile entries use
+// the same visible queue without fetching other submissions.
+function createCardLoader(visible,load){
+ // Near cards only warm the verified asset cache. Drawing and metadata
+ // updates stay with the viewport observer, including on a standings change.
+ const nearby=new Set(), waiting=new Set(), warming=new Set();
+ const viewportLimit=16, aheadLimit=5;
+ const allowAhead=location.protocol!=='file:'&&!navigator.connection?.saveData&&
+   !['slow-2g','2g'].includes(navigator.connection?.effectiveType);
+ let lastY=scrollY,down=true,started=false,scheduled=false,foreground=0;
+ function schedule(){
+  if(scheduled)return;
+  scheduled=true;
+  requestAnimationFrame(pump);
+ }
+ function pump(){
+  scheduled=false;
+  if(document.hidden)return;
+  if(lastY!==scrollY){down=scrollY>lastY;lastY=scrollY}
+  for(const el of waiting){
+   if(foreground>=viewportLimit)break;
+   waiting.delete(el);
+   if(visible.has(el)&&el.isConnected)requestCard(el);
+  }
+  if(!started||!allowAhead||waiting.size||foreground>=viewportLimit||document.querySelector('dialog[open]')||
+     !document.documentElement.dataset.standingsRevision||warming.size>=aheadLimit)return;
+  const next=[];
+  for(const el of nearby){
+   if(!el.isConnected||visible.has(el)||warming.has(el)||el.warmRevision===el.task.revision)continue;
+   const rect=el.getBoundingClientRect();
+   const ahead=down?rect.top-innerHeight:-rect.bottom;
+   next.push([ahead>=0?ahead:innerHeight*2+Math.abs(ahead),el]);
+  }
+  next.sort((a,b)=>a[0]-b[0]);
+  for(const [,el] of next){
+   if(warming.size>=aheadLimit)break;
+   warm(el);
+  }
+ }
+ async function warm(el){
+  warming.add(el);
+  try{
+   const scene=await load(el.task,'leader',{background:true,needed:()=>
+    nearby.has(el)&&!visible.has(el)&&el.isConnected&&!document.hidden&&!document.querySelector('dialog[open]')});
+   if(scene)el.warmRevision=scene.task.revision;
+  }catch{
+   // A failed speculative fetch must not replace the card's caption or
+   // spin in a retry loop. Normal viewport loading can try again.
+   nearby.delete(el);
+   if(!el.task.view)nearby.clear();
+  }finally{warming.delete(el);schedule()}
+ }
+ function requestCard(el){
+  const token=el.requestToken;
+  const current=()=>el.requestToken===token&&visible.has(el);
+  foreground++;
+  load(el.task,el.entry||'leader',{needed:current}).then(scene=>{
+   if(scene&&current()&&scene.task.revision===el.task.revision){
+    visible.set(el,scene);
+    el.warmRevision=scene.task.revision;
+   }
+  }).catch(()=>{
+   if(current()&&!visible.get(el))el.lastChild.textContent='Unable to load · open to retry';
+  }).finally(()=>{foreground--;schedule()});
+ }
+ function enqueue(el){
+  el.requestToken={};
+  visible.set(el,null);
+  waiting.add(el);
+  schedule();
+ }
+ const watch=new IntersectionObserver(es=>{
+  for(const {target,isIntersecting} of es){
+   if(!isIntersecting||!target.isConnected){
+    visible.delete(target);waiting.delete(target);continue;
+   }
+   if(target.dataset.family)started=true;
+   enqueue(target);
+  }
+ });
+ const margin=Math.min(1600,Math.ceil(innerHeight*1.6));
+ const approach=allowAhead?new IntersectionObserver(es=>{
+  for(const {target,isIntersecting} of es){
+   if(isIntersecting&&target.isConnected)nearby.add(target);
+   else{nearby.delete(target);delete target.warmRevision}
+  }
+  if(started)schedule();
+ },{rootMargin:margin+'px 0px'}):null;
+ function prepareAtlas(){
+  if(!allowAhead||started||document.hidden||document.querySelector('dialog[open]')||
+     !document.documentElement.dataset.standingsRevision)return;
+  started=true;
+  if(!visible.size){
+   // Prime just the first screen, even when it is far below the hero.
+   const first=document.querySelectorAll('#gallery .constellation');
+   for(let i=0;i<Math.min(first.length,innerWidth<760?8:16);i++)nearby.add(first[i]);
+  }
+  schedule();
+ }
+ if(allowAhead){
+  const link=document.querySelector('a[href="#problems"]');
+  for(const event of ['pointerenter','focus'])link?.addEventListener(event,prepareAtlas);
+  // A direct leaderboard visit does not opt into construction downloads.
+  function approaching(){
+   if(!started&&$('gallery').getBoundingClientRect().top<innerHeight*2.5)prepareAtlas();
+  }
+  addEventListener('wheel',e=>{if(e.deltaY>0)approaching()},{passive:true});
+  addEventListener('touchmove',approaching,{passive:true});
+  addEventListener('keydown',e=>{if(['PageDown','ArrowDown',' '].includes(e.key))approaching()});
+  document.addEventListener('close',schedule,true);
+  // Let both opening animations finish downloading before idle work.
+  addEventListener('coverbuffered',()=>{
+   const idle=()=>{if(!location.hash&&scrollY===0)prepareAtlas()};
+   if(window.requestIdleCallback)requestIdleCallback(idle);
+   else setTimeout(idle,100);
+  },{once:true});
+ }
+ document.addEventListener('visibilitychange',schedule);
+ return {
+  enqueue,
+  observe(el){
+   watch.observe(el);
+   if(el.dataset.family)approach?.observe(el);
+  },
+  unobserve(el){
+   watch.unobserve(el);approach?.unobserve(el);
+   nearby.delete(el);waiting.delete(el);visible.delete(el);
+  }
+ };
+}

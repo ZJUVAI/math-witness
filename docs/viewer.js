@@ -46,7 +46,7 @@ const viewer=(()=>{
  let mount,seq=0,manual=null,stopped=0,cycleStart=performance.now()+1500,blob,last=0;
  function beat(){return Math.floor(Math.max(0,performance.now()-cycleStart)/2200)}
  function localTime(){return reduced.matches?0:Math.max(0,performance.now()-cycleStart)/1000}
- async function load(t,selection=null){
+ async function load(t,selection=null,{background=false,needed}={}){
   if(location.protocol==='file:'){
    let data=window.renderUpdates?.[t.id]||window.offlineScenes?.[t.id];
    if(!data)data=await new Promise((resolve,reject)=>{
@@ -56,14 +56,15 @@ const viewer=(()=>{
    });
    return {task:{...t,instance:data.instance},frames:data.frames.map((f,i)=>({...f,...t.frames[i]}))};
   }
-  await standings.catalog();
+  await standings.catalog(background);
+  if(needed&&!needed())return null;
   const task={...t};
   const selected=selection===null?task.frames:[selection==='leader'
     ?task.frames[atlasLeader(task.frames)]:task.frames.find(f=>f.key===selection)];
   const [instance,...frames]=await Promise.all([
-   task.view.instance?standings.asset(task.view.instance,task.viewOrigin):undefined,
+   task.view.instance?standings.asset(task.view.instance,task.viewOrigin,background):undefined,
    ...selected.map(async meta=>{
-    const f=await standings.asset(meta.asset,task.viewOrigin);
+    const f=await standings.asset(meta.asset,task.viewOrigin,background);
     if(f.key!==meta.key||f.author!==meta.author||f.value!==meta.value)throw Error('Result mismatch');
     return {...f,...meta,object:undefined};
    })
@@ -92,22 +93,12 @@ const viewer=(()=>{
    canvas._lastPaint=key;
    return canvas._text=draw(ctx,{x:0,y:0,w,h},scene,i,seconds);
  }
- function requestCard(el){
-  visible.set(el,null);
-  load(el.task,el.entry||'leader').then(scene=>{
-   if(visible.has(el)&&scene.task.revision===el.task.revision)visible.set(el,scene);
-  }).catch(()=>{
-   if(visible.has(el)&&!visible.get(el))el.lastChild.textContent='Unable to load · open to retry';
-  });
- }
- const watch=new IntersectionObserver(es=>{
-  for(const {target,isIntersecting} of es){
-   if(!isIntersecting||!target.isConnected){visible.delete(target);continue}
-   requestCard(target);
-  }
- });
+ // Catalogue code loads after the early leaderboard renderer.
+ let loader;
  function clear(container){
-  for(const el of container.querySelectorAll('.constellation')){watch.unobserve(el);visible.delete(el)}
+  for(const el of container.querySelectorAll('.constellation')){
+   loader.unobserve(el);
+  }
   container.replaceChildren();
  }
  function card(box,t,entry=null,rank=null,familyTitle=null){
@@ -127,7 +118,8 @@ const viewer=(()=>{
   b.entry=entry;b.rank=rank;
   b.onclick=()=>openTask(t,entry||(familyTitle?(b.dataset.key||'leader'):null));
 
-  watch.observe(b);
+  loader??=createCardLoader(visible,load);
+  loader.observe(b);
  }
  function lineTable(holder,headers,rows){
    holder.replaceChildren();const table=node('table','',holder);
@@ -289,7 +281,7 @@ const viewer=(()=>{
    for(const [el] of visible){
      if(!changed.has(el.task.id))continue;
      delete el.dataset.key;
-     requestCard(el);
+     loader.enqueue(el);
    }
    if($('detail').open&&active&&changed.has(active.id)){
      const key=new URLSearchParams(location.hash.slice(1)).get('entry')||(mount&&manual!==null?mount.scene.frames[manual].key:null);
