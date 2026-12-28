@@ -62,6 +62,29 @@ class BrowserViews(unittest.TestCase):
             elif 'instance' in source:
                 self.assertEqual(self.asset(row['instance']), source['instance'])
 
+    def test_top_card_index(self):
+        summary = json.loads(json.loads(self.files['standings.json'])['payload'])
+        catalog = self.asset(summary['catalog'])
+        cards = self.asset(summary['cards'])
+        source = validated_atlas(SITE, self.feed)
+        self.assertEqual(set(cards), {t['id'] for t in source['tasks'] if t['group'] == 'Challenge'})
+        for key, card in cards.items():
+            row = catalog[key]
+            first = next((f for f in row['frames'] if f.get('place') == 1 and f.get('author')), None)
+            if not first:
+                first = next((f for f in row['frames'] if f.get('place') == 1), None)
+            if not first:
+                first = next(f for f in row['frames'] if f['key'] == 'ref')
+            self.assertEqual(card['revision'], row['revision'])
+            self.assertEqual(card['instance'], row['instance'])
+            for field in ('key', 'place', 'asset'):
+                self.assertEqual(card[field], first.get(field), key)
+            if 'frame' in card:
+                self.assertEqual(card['frame'], self.asset(first['asset']), key)
+        for key in ('DG01-47', 'DG03-29', 'DG10-69', 'DG11-32'):
+            if len(enc(self.asset(cards[key]['asset']))) <= 5000:
+                self.assertIn('frame', cards[key])
+
     def test_wrong_snapshot_never_published(self):
         with self.assertRaises(RuntimeError):
             project(SITE, self.feed, '0'*64)

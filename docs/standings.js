@@ -93,7 +93,7 @@ window.standings=(()=>{
   }finally{clearTimeout(timer)}
  }
  const parse=bytes=>JSON.parse(new TextDecoder().decode(bytes));
- function asset(id,source,background=false){
+ function asset(id,source,background=false,timeout=30000){
   if(!hash.test(id))return Promise.reject(Error('Invalid asset ID'));
   if(cache.has(id)){
    // Keep recently revisited cards in the bounded cache.
@@ -104,7 +104,7 @@ window.standings=(()=>{
   const request=(async()=>{
    for(const origin of [source,source?'':mirror]){
     try{
-     const bytes=await read(origin+'views/'+id+'.json',30000,false,background);
+     const bytes=await read(origin+'views/'+id+'.json',timeout,false,background);
      if(await digest(bytes)!==id)throw Error('Invalid asset digest');
      return parse(bytes);
     }catch(error){if(origin!==source)throw error}
@@ -117,7 +117,11 @@ window.standings=(()=>{
  }
  async function summary(source){
   const key=Math.floor(Date.now()/30000);
-  const envelope=parse(await read(source+'standings.json?generation='+key,6000,true));
+  const early=!source&&window.firstStandings;
+  if(early)delete window.firstStandings;
+  const bytes=await (early||read(source+'standings.json?generation='+key,6000,true));
+  if(!bytes)throw Error('Leaderboard request failed');
+  const envelope=parse(bytes);
   if(await digest(new TextEncoder().encode(envelope.payload))!==envelope.digest)throw Error('Invalid leaderboard');
   const data=JSON.parse(envelope.payload);
   if(data.schema!==1||data.base!==base||!hash.test(data.revision)||!hash.test(data.catalog)||
@@ -149,10 +153,39 @@ window.standings=(()=>{
   document.documentElement.dataset.standingsRevision=data.revision;
   document.documentElement.dataset.synced='true';
   if(model)refreshProfile();
-  // On direct atlas visits overlap the index download with task definitions.
-  // Never fetch it here for landing-page or leaderboard visits.
-  if(!model&&location.hash==='#problems')asset(data.catalog,data.source).catch(()=>{});
+  if(location.hash==='#problems')cardIndex(data,false);
+  else if(coverReady)primeCards();
   if(previous&&usingCatalog)catalog().catch(catalogError);
+ }
+ // A missing or out-of-date preview is never required for a verified result.
+ function cardIndex(current,background){
+  if(!hash.test(current.cards))return null;
+  return current.index??=asset(current.cards,current.source,background,4000).catch(()=>null);
+ }
+ let coverReady=false;
+ function primeCards(){
+  if(!generation||location.hash||document.hidden||navigator.connection?.saveData||
+     ['slow-2g','2g'].includes(navigator.connection?.effectiveType))return;
+  cardIndex(generation,true);
+ }
+ // Warm just one small index, after the first replay and the standings.
+ addEventListener('firstreplayready',()=>{coverReady=true;primeCards()},{once:true});
+ async function leader(t,background,needed){
+  if(!generation){if(!checking)refresh();await firstSource}
+  const current=generation;
+  if(!current||current.ready)return null;
+  if(!background)usingCatalog=true;
+  const index=await cardIndex(current,background);
+  const row=index?.[t.id];
+  if(!row||generation!==current||current.ready||!hash.test(row.asset)||!row.revision)return null;
+  if(needed&&!needed())return null;
+  const [frame,instance]=await Promise.all([
+   row.frame??asset(row.asset,current.source,background),
+   row.instance?asset(row.instance,current.source,background):undefined
+  ]);
+  if(current!==generation||current.ready||frame.key!==row.key)return null;
+  t.revision=row.revision;t.cardLoaded=true;
+  return {task:{...t,instance},frames:[{...frame,place:row.place,object:undefined}]};
  }
  function catalogError(error){
   console.warn('Keeping previous task metadata',error.message);
@@ -198,7 +231,7 @@ window.standings=(()=>{
     for(const t of tasks){
      const row=index[t.id];
      if(!row||!row.frames.length||row.frames.some(f=>!hash.test(f.asset)))throw Error('Incomplete task index');
-     if(t.view&&t.revision!==row.revision)changed.add(t.id);
+     if((t.view||t.cardLoaded)&&t.revision!==row.revision)changed.add(t.id);
     }
     for(const t of tasks){
      const row=index[t.id];
@@ -223,7 +256,7 @@ window.standings=(()=>{
   model=atlas;
   if(generation)model.users=generation.users;
  }
- return {attach,start,refresh,catalog,catalogError,asset,historyFor,retry};
+ return {attach,start,refresh,leader,catalog,catalogError,asset,historyFor,retry};
 })();
 
 community(false,[]);

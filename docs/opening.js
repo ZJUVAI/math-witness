@@ -280,6 +280,7 @@ function request(i){
  loading.add(i);
  searchReplays.load(item.id).then(trace=>{
   rotation[i]=trace;series[i]=progress(trace);before='';last=null;wake();
+  if(i===0)window.dispatchEvent(new Event('firstreplayready'));
   if(!rotation[0].rev&&!rotation[1]?.rev){
    const notify=()=>window.dispatchEvent(new Event('coverbuffered'));
    if(document.readyState==='complete')notify();

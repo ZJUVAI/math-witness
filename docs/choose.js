@@ -31,11 +31,12 @@ function updateTime(name){
  $(name+'Minutes').setAttribute('aria-invalid',String(!n));
  $(name+'Preset').value=presets.includes(String(n))?String(n):'custom';
  if(name==='home'){
-   $('copy').disabled=$('seePrompt').disabled=!n;
+   $('copy').disabled=$('seePrompt').disabled=!n||fixed.some(t=>!t.prompt);
    if(n){$('time').value=String(n);display()}
    else $('cost').textContent='Time per problem';
  }else if(name==='card'){
-   $('dCopy').disabled=!n||active?.group!=='Challenge';
+   if(!active?.prompt){$('dCopy').disabled=true;return}
+   $('dCopy').disabled=!n||active.group!=='Challenge';
    $('prompt').textContent=n&&active?promptFor(active,n):'';
  }else updateTotal();
 }
@@ -59,7 +60,18 @@ function updateTotal(){
 }
 function commit(tasks){
  const n=validMinutes('draft');if(!n)return;
- fixed=tasks;setMinutes('home',n);updateTime('home');$('chooseSet').close();
+ fixed=tasks;$('selectionStatus').replaceChildren();
+ setMinutes('home',n);updateTime('home');$('chooseSet').close();
+ if(tasks.some(t=>!t.prompt))loadSelection(tasks);
+}
+function loadSelection(items){
+ const status=$('selectionStatus');
+ status.textContent='Loading selected problems…';
+ Promise.all(items.map(ensurePrompt)).then(()=>{
+   if(fixed===items){status.replaceChildren();updateTime('home')}
+ }).catch(()=>{
+   if(fixed===items)standings.retry(status,'Could not load selection.',()=>loadSelection(items));
+ });
 }
 const summary=()=>{
  const n=fixed.length||1,minutes=budget();
@@ -112,7 +124,11 @@ function renderList(){
    node('strong',label(t),info);
    node('span',brief(t),info);
    node('small',t.id+' · '+t.field,info);
-   input.onchange=()=>{draft=input.checked?[...draft,t]:draft.filter(u=>u!==t);updateBasket()};
+   input.onchange=()=>{
+    // Prefetch on selection. Committing the selection handles errors and retries.
+    if(input.checked)ensurePrompt(t).catch(()=>{});
+    draft=input.checked?[...draft,t]:draft.filter(u=>u!==t);updateBasket();
+   };
  }
  if(!filtered.length)node('p','No matching problems. Try another name or field.',$('list'));
  updateBasket();

@@ -56,6 +56,11 @@ const viewer=(()=>{
    });
    return {task:{...t,instance:data.instance},frames:data.frames.map((f,i)=>({...f,...t.frames[i]}))};
   }
+  if(selection==='leader'){
+   const scene=await standings.leader(t,background,needed).catch(()=>null);
+   if(scene)return scene;
+   if(needed&&!needed())return null;
+  }
   await standings.catalog(background);
   if(needed&&!needed())return null;
   const task={...t};

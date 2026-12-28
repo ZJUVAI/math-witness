@@ -40,6 +40,32 @@ $('field').append(new Option('All fields',''),...[...new Set(challenge.map(t=>t.
 $('field').onchange=()=>options($('field').value);
 $('pick').onchange=()=>{selected=lookup($('pick').value)};
 options('','PK22-55');
+async function ensurePrompt(t){
+  if(t.prompt)return;
+  const group=await standings.asset(t.spec,'');
+  if(typeof group[t.id]!=='string')throw Error('Missing task specification');
+  t.prompt=group[t.id];
+}
+function taskText(t){
+  if(!t.prompt){
+    $('statement').textContent=$('prompt').textContent='Loading problem statement…';
+    $('dCopy').disabled=true;
+    ensurePrompt(t).then(()=>{
+      if(active===t)taskText(t);
+    }).catch(()=>{
+      if(active!==t)return;
+      for(const id of ['prompt','statement'])
+        standings.retry($(id),'Problem statement unavailable.',()=>taskText(t));
+    });
+    return;
+  }
+  renderDefinition($('statement'),t.prompt.split('\n\n').slice(1).join('\n\n').split('Indices start at zero.')[0].split('Research budget:')[0].trim());
+  if($('cardMinutes').oninput)$('cardMinutes').dispatchEvent(new Event('input'));
+  else{
+    $('dCopy').disabled=t.group!=='Challenge';
+    $('prompt').textContent=promptFor(t,$('cardMinutes').value);
+  }
+}
 function openTask(t,key=null){
   active=t;
   $('tourline').hidden=!touring;
@@ -50,11 +76,9 @@ function openTask(t,key=null){
   $('meta').textContent=[t.id,eligible?'':'Archived',t.field,t.n].filter(Boolean).join(' · ');
   $('name').textContent=t.title;
   $('brief').textContent=({ 'DS03-8':'Use as few test rows as possible. Each of the 70 groups of four columns must show all 81 patterns.', 'DS03-12':'Cover all 81 patterns in each of the 495 groups of four columns with as few test rows as possible.' })[t.id]||t.goal||shortGoals[t.f];
-  renderDefinition($('statement'),t.prompt.split('\n\n').slice(1).join('\n\n').split('Indices start at zero.')[0].split('Research budget:')[0].trim());
   $('definition').open=false;
   if(!$('detail').open)$('cardMinutes').value=$('time').value;
-  if($('cardMinutes').oninput)$('cardMinutes').dispatchEvent(new Event('input'));
-  else $('prompt').textContent=promptFor(t,$('cardMinutes').value);
+  taskText(t);
   $('source').href=t.source;
   $('source').textContent=t.grade==='C'?'Related research ↗':'Construction source ↗';
 
@@ -134,7 +158,7 @@ function models(view){
   select.onchange();
  }
 }
-for(const b of $('board-tabs').children)b.onclick=()=>models(b.dataset.view);
+for(const b of $('board-tabs').children){b.disabled=false;b.onclick=()=>models(b.dataset.view)}
 models('overall');
 if(window.standings)standings.attach(atlas);
 else $('communityNote').textContent='Standings unavailable. Reload this page to retry.';

@@ -8,6 +8,35 @@ from core import SITE, sha
 from standings import board
 
 
+def card_index(tasks, catalog, files):
+    """A read-only projection of the same ranked frames used by the detail view."""
+    cards = {}
+    inline_budget = 32 * 1024
+    for task in tasks:
+        if task['group'] != 'Challenge':
+            continue
+        key = task['id']
+        row = catalog[key]
+        frames = row['frames']
+        # Match atlasLeader in viewer.js, including tied contributors.
+        first = [f for f in frames if f.get('place') == 1]
+        frame = next((f for f in first if f.get('author')), None)
+        if not frame:
+            frame = first[0] if first else next((f for f in frames if f['key'] == 'ref'), None)
+        if not frame:
+            continue
+        card = dict(revision=row['revision'], instance=row['instance'], asset=frame['asset'],
+                    key=frame['key'], place=frame.get('place'))
+        # The first region is discrete geometry. Keep large outliers external.
+        if task['f'].startswith('DG') and not row['instance']:
+            body = files['views/' + frame['asset'] + '.json']
+            if len(body) <= min(5000, inline_budget):
+                card['frame'] = json.loads(body)
+                inline_budget -= len(body)
+        cards[key] = card
+    return cards
+
+
 def project(site, feed, revision):
     check(sha(enc(feed)) == revision)
     atlas = validated_atlas(site, feed)
@@ -48,7 +77,8 @@ def project(site, feed, revision):
         summary['profile'] = asset(dict(id=user['id'], history=user['history']))
         users.append(summary)
     payload = enc(dict(schema=1, base=feed['base'], revision=revision,
-                       catalog=asset(catalog), users=users))
+                       catalog=asset(catalog), cards=asset(card_index(atlas['tasks'], catalog, files)),
+                       users=users))
     files['standings.json'] = enc(dict(digest=sha(payload), payload=payload.decode()))
     return files
 
