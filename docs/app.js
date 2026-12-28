@@ -114,11 +114,12 @@ function models(view){
  for(const b of $('board-tabs').children)b.setAttribute('aria-pressed',b.dataset.view===view);
  const rows=$('modelRows');rows.scrollTop=0;
  if(view==='overall'){
-  $('boardNote').textContent='Only models with results on all '+challenge.length+' challenges receive an overall score. Each problem family has equal weight.';
+  const covered=challenge.filter(t=>t.x!=null).length;
+  $('boardNote').textContent='The overall score is the average of all '+challenge.length+' challenge scores. Each challenge counts equally. Full coverage is required.';
   const leader=document.createElement('span');
   leader.append(rankBadge(1),'  Sol 6.2 high');
   lineTable(rows,['Model','Track','Budget','Coverage','Above Reference','Tied','Below','Score'],[
-   [leader,'Program','10 min',challenge.filter(t=>t.x).length+' / '+challenge.length,count('Above'),count('Tie'),count('Below'),pilotScore.toFixed(2)]
+   [leader,'Program','10 min',covered+' / '+challenge.length,count('Above'),count('Tie'),count('Below'),covered===challenge.length?pilotScore.toFixed(2):'—']
   ]);
  }else if(view==='family'){
   $('boardNote').textContent='Select a family to inspect each size and jump to a result.';

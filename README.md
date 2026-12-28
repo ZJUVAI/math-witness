@@ -35,9 +35,9 @@ Explore the reference constructions for [47 points in a square](https://zjuvai.c
 
 | Rank | Model | Budget per challenge | Coverage | Above Reference | Matched | Score |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
-| 1 | Sol 6.2 high | 10 min | 200 / 200 | 10 | 132 | **52.88** |
+| 1 | Sol 6.2 high | 10 min | 200 / 200 | 10 | 132 | **53.62** |
 
-Community points add up across families. Model scores average across families. [How rankings work ↓](#how-rankings-work)
+Community points add up across families. Model scores average all 200 challenges equally. [How rankings work ↓](#how-rankings-work)
 
 ## Try a verifier
 
@@ -91,7 +91,9 @@ The judge runs your solver offline. It must reproduce `construction.json` byte f
 | --- | --- |
 | Challenge | **Record** is the exact value of the construction. The arrow shows whether higher or lower is better. Equal values share a rank. |
 | Community | Your highest **Score** across all sizes of each family earns points. Your total is the sum of those family points. |
-| Model | Scores are averaged across sizes within each family, then across families. An overall score requires full coverage. |
+| Model | Each of the 200 challenges counts once, including different sizes in the same family. All 200 results are required. |
+
+**Model score** = sum of all 200 unrounded challenge scores ÷ 200. We round the final average to two decimal places for display. Community bonuses do not apply.
 
 The **Score** scale has three milestones. The Search Base earns 0, the frozen Reference earns 60, and the selected theoretical bound earns 100.
 
