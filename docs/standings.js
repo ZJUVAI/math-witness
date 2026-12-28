@@ -261,4 +261,8 @@ window.standings=(()=>{
 
 community(false,[]);
 standings.start();
-if(location.hash==='#community')$('community').scrollIntoView({behavior:'instant'});
+// Resolve direct visits before the cover observer runs. Native fragment
+// scrolling can wait for the last deferred script and start an offscreen replay.
+if(['#community','#problems','#board'].includes(location.hash)){
+ $(location.hash.slice(1)).scrollIntoView({behavior:'instant'});
+}
