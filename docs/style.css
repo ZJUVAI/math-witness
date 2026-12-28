@@ -384,3 +384,13 @@ small.above-reference,#entries td small.above-reference,.submission-columns smal
 .research-downloads a{font-weight:600;color:var(--blue)}
 @media(max-width:540px){.research-downloads strong{width:100%}}
 .research-downloads .research-guide{flex-basis:100%;color:var(--ink2);font-size:13px;line-height:1.5}
+
+.community-table .metric-label{color:inherit;font:inherit;text-decoration:underline dotted #8298b8;text-underline-offset:4px;cursor:help}
+.community-table .metric-label:is(:hover,:focus-visible){color:var(--blue)}
+.community-table .metric-tip{position:fixed;inset:auto;margin:0;padding:11px 14px;border:0;border-radius:8px;background:#102951;color:#fff;box-shadow:0 4px 16px #06183726;width:min(280px,calc(100vw - 24px));box-sizing:border-box;white-space:normal;text-align:left;font:400 14px/1.5 var(--sans);pointer-events:none}
+.metric-guide{display:none}
+@media(max-width:680px){
+ .metric-guide{display:block;margin:6px 0 12px;font-size:14px;white-space:normal}
+ .metric-guide summary{color:var(--blue);cursor:pointer}
+ .metric-guide p{margin:8px 0;line-height:1.5}
+}

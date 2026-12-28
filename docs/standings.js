@@ -2,16 +2,67 @@
 // Only the small, server-ranked summary is required to render Community.
 // Every other resource is immutable and identified by its exact content.
 const communityRule='Your highest challenge score in each family counts once. Each point above 60 counts twice.';
+const communityMetrics=[
+ ['Rank','Contributors are ranked by total points before rounding. Ties are broken by families above the reference, then by families at the reference.'],
+ ['Points','The sum of your best scores across families, plus one bonus point for each point above 60 in each family.'],
+ ['Families','Number of scored problem families with a verified submission. Different sizes of the same problem count once.'],
+ ['At Reference','Families where your best score equals the reference exactly (60 points). A higher score moves the family to Above Reference.'],
+ ['Above Reference','Families where your best score beats the reference (over 60 points). A research record requires separate review.'],
+ ['Verified','Total verified submissions, including multiple successful programs for the same challenge.']
+];
+function explainMetric(th,text){
+ const button=document.createElement('button');
+ button.type='button';button.className='metric-label';button.textContent=th.textContent;
+ const tip=document.createElement('span');
+ tip.className='metric-tip';tip.textContent=text;tip.setAttribute('role','tooltip');
+ tip.id='metric-'+th.cellIndex+'-'+th.closest('.community-table').parentElement.id;
+ button.setAttribute('aria-describedby',tip.id);
+ th.replaceChildren(button,tip);
+ if(!tip.showPopover){tip.hidden=true;button.title=text;return}
+ tip.popover='auto';
+ function hide(){tip.hidePopover()}
+ function show(){
+  if(tip.matches(':popover-open'))return;
+  tip.showPopover();openMetric=tip;
+  const r=button.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(10,Math.min(innerWidth-w-10,r.left+(r.width-w)/2))+'px';
+  tip.style.top=(r.bottom+h+10<innerHeight?r.bottom+8:Math.max(8,r.top-h-8))+'px';
+ }
+ button.onpointerenter=e=>{if(e.pointerType==='mouse')show()};
+ button.onpointerleave=e=>{if(e.pointerType==='mouse')hide()};
+ button.onfocus=()=>{if(button.matches(':focus-visible'))show()};
+ button.onblur=hide;
+ button.onclick=show;
+}
+let openMetric;
+function dismissMetric(){
+ if(openMetric?.isConnected)openMetric.hidePopover();
+ openMetric=null;
+}
+if(HTMLElement.prototype.showPopover){
+ window.addEventListener('scroll',dismissMetric,true);
+ window.addEventListener('resize',dismissMetric);
+}
 function userTable(holder,users){
- const rows=viewer.lineTable(holder,['Contributor','Rank','Points','Families','Matched','Above Reference','Verified'],users.map(u=>{
+ const rows=viewer.lineTable(holder,['Contributor',...communityMetrics.map(([label])=>label)],users.map(u=>{
   const name=document.createElement('a');name.textContent=u.name+' ↗';name.href='#profiles='+u.id;
   name.onclick=e=>{if(typeof profile==='function'){e.preventDefault();profile(u.id)}};
   return [name,u.rank?rankBadge(u.rank):'—',u.points,u.families,u.matched,u.breakthroughs,u.verified];
  }));
- rows.closest('table').className='community-table';
+ const table=rows.closest('table');
+ table.className='community-table';
+ const guide=document.createElement('details');
+ guide.className='metric-guide';
+ node('summary','What do these numbers mean?',guide);
+ for(const [i,[label,text]] of communityMetrics.entries()){
+  explainMetric(table.tHead.rows[0].cells[i+1],text);
+  const line=node('p','',guide);
+  node('strong',label+' ',line);line.append(text);
+ }
+ table.before(guide);
  users.forEach((u,i)=>{
   rows.children[i].dataset.summary=[
-   u.families+(u.families===1?' family':' families'),u.matched+' matched',
+   u.families+(u.families===1?' family':' families'),u.matched+' at reference',
    u.breakthroughs+' above reference',u.verified+' verified'
   ].join(' · ');
  });
