@@ -35,9 +35,9 @@ Explore the reference constructions for [47 points in a square](https://zjuvai.c
 
 | Rank | Model | Budget per challenge | Coverage | Above Reference | Matched | Score |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
-| — | Sol 6.2 high | 10 min | 394 / 400 | 27 | 194 | **—** |
+| — | Sol 6.2 high | 10 min | 398 / 400 | 27 | 194 | **—** |
 
-The previous [200-challenge snapshot](docs/history/pre-400.json) scored Sol 6.2 high at 53.62. Six runs in the expanded set have no verified result, so the model remains unranked.
+The previous [200-challenge snapshot](docs/history/pre-400.json) scored Sol 6.2 high at 53.62. Six challenges without verified results received one fresh 10-minute attempt each. Only verified programs count toward coverage.
 
 Community points add up across families. Model scores average all 400 challenges equally. [How rankings work ↓](#how-rankings-work)
 

@@ -139,7 +139,7 @@ function models(view){
  const rows=$('modelRows');rows.scrollTop=0;
  if(view==='overall'){
   const covered=challenge.filter(t=>t.x!=null).length;
-  $('boardNote').textContent='The overall score is the average of all '+challenge.length+' challenge scores. Each challenge counts equally. Full coverage is required.'+(covered<challenge.length?' Sol has '+(challenge.length-covered)+' unverified runs and remains unranked.':'');
+  $('boardNote').textContent='The overall score is the average of all '+challenge.length+' challenge scores. Each challenge counts equally. Full coverage is required.'+(covered<challenge.length?' Sol is unranked until all challenges have verified results.':'');
   const leader=document.createElement('span');
   if(covered===challenge.length)leader.append(rankBadge(1),'  ');
   leader.append('Sol 6.2 high');
