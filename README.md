@@ -35,7 +35,7 @@ Explore the reference constructions for [47 points in a square](https://zjuvai.c
 
 | Rank | Model | Budget per challenge | Coverage | Above Reference | Matched | Score |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
-| — | Sol 6.2 high | 10 min | 398 / 400 | 27 | 194 | **—** |
+| — | Sol 6.2 high | 10 min | 398 / 400 | 26 | 192 | **—** |
 
 The previous [200-challenge snapshot](docs/history/pre-400.json) scored Sol 6.2 high at 53.62. Six challenges without verified results received one fresh 10-minute attempt each. Only verified programs count toward coverage.
 
