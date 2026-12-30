@@ -304,3 +304,9 @@ PROJECTIONS = {
     'ZS02-9': layout,
     'ZS03-13': view_c,
 }
+
+from geometry import draw_a, draw_b, draw_c, derive
+PROJECTIONS.update(dict.fromkeys(['XA02-33', 'XA03-200', 'XA04-1000', 'XA05-978', 'XA06-1000', 'XA07-200', 'XA08-960', 'XA10-100', 'XA11-548', 'XA13-508', 'XA14-1024', 'XA17-100', 'XA18-35'], draw_a))
+PROJECTIONS.update(dict.fromkeys(['XB01-11', 'XB02-13', 'XB03-41', 'XB03-48', 'XB04-60', 'XB04-64', 'XB07-81', 'XB08-65', 'XB09-23', 'XB11-40', 'XB12-41', 'XB13-11', 'XB15-26', 'XB16-21', 'XB17-15', 'XB18-56', 'XB19-13', 'XB19-9', 'XB20-20', 'XB21-12', 'XB21-16', 'XB22-13', 'XB23-10'], draw_b))
+PROJECTIONS.update(dict.fromkeys(['XC01-128', 'XC02-57', 'XC03-41', 'XC04-79', 'XC05-42', 'XC06-53', 'XC07-100', 'XC08-250', 'XC09-100', 'XC10-100', 'XC12-119', 'XC13-68', 'XC14-26', 'XC15-29', 'XC17-41', 'XC18-97', 'XC23-6', 'XC24-14', 'XC25-8'], draw_c))
+PROJECTIONS.update(dict.fromkeys(['WA09-7', 'WA09-8', 'WA33-2', 'WA33-66', 'WB28-2', 'WB52-128', 'WE01-159', 'WE01-200'], derive))

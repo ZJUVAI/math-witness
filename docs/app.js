@@ -139,9 +139,10 @@ function models(view){
  const rows=$('modelRows');rows.scrollTop=0;
  if(view==='overall'){
   const covered=challenge.filter(t=>t.x!=null).length;
-  $('boardNote').textContent='The overall score is the average of all '+challenge.length+' challenge scores. Each challenge counts equally. Full coverage is required.';
+  $('boardNote').textContent='The overall score is the average of all '+challenge.length+' challenge scores. Each challenge counts equally. Full coverage is required.'+(covered<challenge.length?' Sol has '+(challenge.length-covered)+' unverified runs and remains unranked.':'');
   const leader=document.createElement('span');
-  leader.append(rankBadge(1),'  Sol 6.2 high');
+  if(covered===challenge.length)leader.append(rankBadge(1),'  ');
+  leader.append('Sol 6.2 high');
   lineTable(rows,['Model','Track','Budget','Coverage','Above Reference','Tied','Below','Score'],[
    [leader,'Program','10 min',covered+' / '+challenge.length,count('Above'),count('Tie'),count('Below'),covered===challenge.length?pilotScore.toFixed(2):'—']
   ]);
@@ -153,7 +154,7 @@ function models(view){
   select.onchange=()=>lineTable(div,['Instance','Search Base','Reference','Sol · 10 min','Points'],challenge.filter(t=>(t.family||t.f)===select.value).map(t=>{
    const points=node('span',t.points,document.createDocumentFragment());
    if(t.group==='Challenge'&&t.result==='Above')referenceMark(points);
-   return [jump(t,null,t.id),jump(t,'base',short(t.l)),jump(t,'ref',short(t.s)),t.x?jump(t,'sol',short(t.x)):'Review',points];
+   return [jump(t,null,t.id),jump(t,'base',short(t.l)),jump(t,'ref',short(t.s)),t.x?jump(t,'sol',short(t.x)):'No verified run',points];
   }));
   select.onchange();
  }

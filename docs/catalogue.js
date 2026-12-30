@@ -2,33 +2,112 @@
 
 // Families stay together even when two instances have different subject tags.
 const atlasRegions = [
-  ['DG R42 YA09 YC07', 'Discrete geometry', 'Place points in space or on a grid subject to distance, incidence and general-position constraints.'],
-  ['EG YB01', 'Extremal graphs', 'Construct graphs that optimize an objective while avoiding a forbidden subgraph or coloring pattern.'],
-  ['CT YB04', 'Codes and designs', 'Choose codewords to balance code size, separation and covering radius.'],
-  ['NT YB02 ZD01', 'Number theory', 'Choose integers while leaving at least one residue class free for every prime.'],
-  ['AC NX ZD02', 'Additive combinatorics', 'Construct sets with prescribed sums, differences or arithmetic progressions.'],
-  ['AN FA', 'Analysis', 'Control peaks, correlations and inequalities using measures, polynomials and discrete functions.'],
-  ['NA', 'Numerical analysis', 'Choose nodes and weights for integration or interpolation, or find a shorter formula for matrix multiplication.'],
-  ['GO', 'Boards and graphs', 'Arrange pieces and trace paths on a board subject to attack and adjacency rules.'],
-  ['GX GD YA04 YB03 ZO03 ZO04', 'Graph theory', 'Design sparse networks, color vertices and study how paths and cycles fit inside graphs.'],
-  ['SQ AX', 'Sequences', 'Choose signs to control autocorrelation, sidelobes or the order of a polynomial zero.'],
-  ['BC CN CS ML YA02', 'Algorithms and complexity', 'Construct Boolean functions, networks, short programs or classifiers under size and accuracy constraints.'],
-  ['DS CD DX31 YC02 ZS02 ZS03', 'Combinatorial designs', 'Arrange blocks, groups or matrices to control intersections and balance coverage.'],
-  ['SP YC06', 'Spheres and lines', 'Place points in high-dimensional space to maximize separation or control coverage.'],
-  ['PK CG YD01', 'Packing and covering', 'Fit disks, squares, cubes and tetrahedra into containers or periodic cells as tightly as possible.'],
-  ['SC', 'Social choice', 'Design preference systems and two-sided markets.'],
-  ['PR YB06', 'Probability and games', 'Choose distributions and coordinate strategies when players have limited information.'],
-  ['DC EC02', 'Discrepancy', 'Color elements or place points to minimize imbalance across specified subsets.'],
-  ['DT', 'Orders and permutations', 'Write a short word that contains every permutation in the prescribed way.'],
-  ['FG', 'Finite geometry', 'Arrange points over finite fields under restrictions on collinearity and completeness.'],
-  ['PH03 PH04 PH05', 'Quantum information', 'Design measurements, quantum codes and configurations of directions with constrained overlaps.'],
-  ['OR EC ET YA01 YA03 YA06 YA08 ZO01 ZO02', 'Operations research', 'Plan routes, assignments and schedules under capacity, cost and timing constraints.'],
-  ['CH PH YC03 YC04', 'Chemical and physical systems', 'Place atoms or assign spins to minimize energy or maximize contacts.'],
-  ['EE EL YC05 ZS01', 'Electrical engineering', 'Design logic circuits, signal constellations and communication networks with limited resources.'],
-  ['DX', 'Discrete dynamics', 'Construct periodic and moving patterns under local rules on an infinite grid.'],
-  ['EN ME', 'Energy and mechanics', 'Distribute loads and place turbines or supports to improve efficiency and stability.']
+  [
+    "DG",
+    "Discrete and finite geometry",
+    "Arrange points in Euclidean space, grids and finite geometries under incidence and distance constraints."
+  ],
+  [
+    "GX",
+    "Graphs and extremal combinatorics",
+    "Construct networks, graphs and set systems with prescribed paths, colorings or forbidden patterns."
+  ],
+  [
+    "CT",
+    "Coding theory",
+    "Design codes for separation, correction, synchronization or coverage."
+  ],
+  [
+    "DS",
+    "Combinatorial designs",
+    "Design tests, blocks, arrays and matrices that balance coverage, separation or independence."
+  ],
+  [
+    "NT",
+    "Number theory",
+    "Build integer tuples subject to residue conditions or power-sum identities."
+  ],
+  [
+    "AC",
+    "Additive combinatorics",
+    "Construct sets and partitions with restrictions on sums, differences and progressions."
+  ],
+  [
+    "AN",
+    "Analysis and polynomials",
+    "Control complex power sums, polynomial coefficients and orders of vanishing."
+  ],
+  [
+    "NA",
+    "Numerical analysis and computing",
+    "Design integration and interpolation nodes, low-discrepancy sets or exact bilinear algorithms."
+  ],
+  [
+    "GO",
+    "Boards and combinatorial games",
+    "Place pieces or choose legal moves under constraints on attacks, paths and local interactions."
+  ],
+  [
+    "SQ",
+    "Sequences and permutations",
+    "Control correlations in sign sequences or encode permutations in short words."
+  ],
+  [
+    "CS",
+    "Algorithms and complexity",
+    "Construct comparison networks, automata and solutions to Boolean constraints."
+  ],
+  [
+    "SP",
+    "Spherical and subspace geometry",
+    "Arrange directions, spherical designs and subspaces to optimize separation, balance or coverage."
+  ],
+  [
+    "PK",
+    "Packing and covering",
+    "Pack disks, squares and solids in containers or periodic cells, or cover a region with disks."
+  ],
+  [
+    "SC",
+    "Social choice and matching",
+    "Construct preference domains and two-sided markets."
+  ],
+  [
+    "PR",
+    "Probability and games",
+    "Coordinate strategies for players with limited information."
+  ],
+  [
+    "PH",
+    "Quantum information",
+    "Construct quantum error-correcting codes and configurations of measurement directions."
+  ],
+  [
+    "OR",
+    "Operations research",
+    "Optimize routes, assignments, schedules and resource allocation under explicit constraints."
+  ],
+  [
+    "CH",
+    "Chemical and physical systems",
+    "Arrange particles in space to minimize energy or maximize contacts."
+  ],
+  [
+    "EE",
+    "Electrical and communications engineering",
+    "Optimize logic circuits, spectrum assignments and sensor arrays."
+  ],
+  [
+    "DX",
+    "Discrete dynamics",
+    "Construct oscillating or traveling patterns under local update rules."
+  ],
+  [
+    "EN",
+    "Energy and mechanics",
+    "Design timetables that limit power peaks or structures that withstand mechanical loads."
+  ]
 ];
-
 const familyTitles = {
  PR10:'Uniform orders', CT23:'Constant-weight codes', EE08:'Shared lookup tables', EE06:'Signal constellations',
   DG01:'Heilbronn triangles in a square', DG12:'No three in line', DG16:'Cospherical and coplanar fives',
@@ -65,7 +144,7 @@ function mountCatalogue(){
   }
   for(const t of challenge){
     if(owners.has(t.family||t.f))continue;
-    const id=byCode.get(t.f)||byCode.get(t.f.replace(/\d+$/,''))||'field-'+encodeURIComponent(t.field);
+    const id=t.area||byCode.get(t.f)||byCode.get(t.f.replace(/\d+$/,''))||'field-'+encodeURIComponent(t.field);
     if(!areas.has(id))areas.set(id,{id,name:t.field,intro:''});
     owners.set(t.family||t.f,id);
   }
